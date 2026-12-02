@@ -5,26 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Multi-Room Chat &amp; File Sharing</title>
 <style>
-
+/* Font Lokal: TT Interphases Pro (simpan file .ttf di folder web/fonts/) */
 @font-face {
-  font-family: "TT Interphases Pro Trial";
+  font-family: "TT Interphases Pro";
   font-weight: 400;
   font-style: normal;
   font-display: swap;
-  src: local("TT Interphases Pro Trial"), local("TTInterphasesProTrial"), local("TTInterphasesProTrial-Regular"),
-       url("fonts/TTInterphasesProTrialRegular.ttf") format("truetype"),
-       url("fonts/TTInterphasesProTrial.ttf") format("truetype"),
-       url("fonts/TTInterphasesProTrialRegular.otf") format("opentype");
+  src: local("TT Interphases Pro Regular"),
+       local("TT Interphases Pro Trial Regular"),
+       local("TTInterphasesProTrial-Rg"),
+       url("fonts/TT Interphases Pro Trial Regular.ttf") format("truetype"),
+       url("fonts/TTInterphasesProTrial-Rg.ttf") format("truetype");
 }
 @font-face {
-  font-family: "TT Interphases Pro Trial";
+  font-family: "TT Interphases Pro";
   font-weight: 700;
   font-style: normal;
   font-display: swap;
-  src: local("TT Interphases Pro Trial Bold"), local("TTInterphasesProTrial-Bold"),
-       url("fonts/TTInterphasesProTrialBold.ttf") format("truetype"),
-       url("fonts/TTInterphasesProTrial-Bold.ttf") format("truetype"),
-       url("fonts/TTInterphasesProTrialBold.otf") format("opentype");
+  src: local("TT Interphases Pro Bold"),
+       local("TT Interphases Pro Trial Bold"),
+       local("TTInterphasesProTrial-Bd"),
+       url("fonts/TT Interphases Pro Trial Bold.ttf") format("truetype"),
+       url("fonts/TTInterphasesProTrial-Bd.ttf") format("truetype");
 }
 
 :root {
@@ -58,7 +60,7 @@
   --ok: #1f7a45;
   --danger: #b82924;
 
-  --font: "Alte Haas Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font: "TT Interphases Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
 * {
