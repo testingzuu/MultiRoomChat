@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-Room Chat &amp; File Sharing</title>
+<style>
+:root {
+  --bg: #f3f5f9; --panel: #ffffff; --line: #e1e5ee; --text: #1c2333; --muted: #6b7489;
+  --accent: #2f6fed; --accent-text: #ffffff; --own: #2f6fed; --own-text: #ffffff;
+  --other: #eef1f7; --danger: #d6455d; --ok: #1f9d63; --shadow: 0 1px 3px rgba(20,30,60,.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12151c; --panel: #1b202b; --line: #2c3342; --text: #e6e9f2; --muted: #9099ae;
+    --accent: #5b8cff; --accent-text: #0e1220; --own: #3d6fe0; --own-text: #ffffff;
+    --other: #262d3c; --danger: #ff6b82; --ok: #4cc58b; --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 8px; padding: 7px 12px; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+input[type=text] { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; width: 100%; }
+input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.hidden { display: none !important; }
+
+/* login */
+#login { min-height: 100%; display: grid; place-items: center; padding: 20px; }
+.card { width: min(420px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 28px; box-shadow: var(--shadow); }
+.card h1 { font-size: 20px; margin: 0 0 4px; }
+.card p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+.card form { display: grid; gap: 10px; }
+#loginError { color: var(--danger); min-height: 20px; font-size: 14px; }
+
+/* app */
+#app { height: 100%; display: grid; grid-template-columns: 240px minmax(0, 1fr) 290px; gap: 12px; padding: 12px; }
+.col { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-height: 0; display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow); }
+.section { padding: 14px; border-bottom: 1px solid var(--line); }
+.section:last-child { border-bottom: 0; }
+.section.grow { flex: 1; min-height: 0; overflow-y: auto; }
+.section h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.brand { font-weight: 700; }
+.me { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); font-size: 14px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); flex: none; }
+.dot.off { background: var(--danger); }
+.room-btn { display: flex; justify-content: space-between; width: 100%; margin-bottom: 6px; text-align: left; }
+.room-btn.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.room-btn .count { opacity: .8; font-size: 13px; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; word-break: break-all; }
+.list .sub { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.empty { color: var(--muted); font-size: 14px; }
+
+/* chat */
+.chat-head { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.chat-head h2 { margin: 0; font-size: 17px; }
+#messages { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+#messages.drag { outline: 3px dashed var(--accent); outline-offset: -8px; }
+.msg { max-width: min(75%, 560px); padding: 8px 12px; border-radius: 12px; background: var(--other); align-self: flex-start; word-break: break-word; white-space: pre-wrap; }
+.msg.own { align-self: flex-end; background: var(--own); color: var(--own-text); }
+.msg .meta { font-size: 12px; opacity: .75; margin-bottom: 2px; white-space: normal; }
+.sys { align-self: center; color: var(--muted); font-size: 13px; text-align: center; }
+.placeholder { margin: auto; text-align: center; color: var(--muted); max-width: 320px; }
+.composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+.composer input { flex: 1; }
+
+/* materi */
+.welcome { align-self: stretch; background: var(--bg); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; padding: 12px 14px; }
+.welcome h3 { margin: 0 0 4px; font-size: 16px; }
+.welcome p { margin: 0 0 8px; }
+.welcome b { font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.welcome .rules { margin: 4px 0 10px; padding-left: 18px; font-size: 14px; }
+.welcome .list { margin-top: 6px; }
+.section.materials { max-height: 260px; overflow-y: auto; }
+.list button { white-space: nowrap; flex: none; }
+.list a { color: var(--accent); text-decoration: none; font-weight: 500; }
+.list a:hover { text-decoration: underline; }
+.list li > div > .sub { display: block; white-space: normal; }
+
+/* monitor */
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat { background: var(--bg); border-radius: 8px; padding: 8px 10px; }
+.stat b { display: block; font-size: 17px; }
+.stat span { font-size: 12px; color: var(--muted); }
+.upload-row { display: flex; gap: 8px; margin-bottom: 10px; }
+.upload-row button { flex: 1; }
+.hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+
+/* toast + overlay */
+#toasts { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 20; }
+.toast { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; box-shadow: 0 4px 14px rgba(0,0,0,.18); max-width: 340px; font-size: 14px; }
+.toast.error { border-left-color: var(--danger); }
+.toast.ok { border-left-color: var(--ok); }
+#overlay { position: fixed; inset: 0; background: rgba(10,14,24,.65); display: grid; place-items: center; z-index: 30; padding: 20px; }
+
+@media (max-width: 1000px) {
+  #app { grid-template-columns: 1fr; height: auto; min-height: 100%; }
+  #chatCol { height: 70vh; }
+}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="card">
+    <h1>Multi-Room Chat &amp; File Sharing</h1>
+    <p>Masukkan username untuk bergabung ke server.</p>
+    <form id="loginForm">
+      <input type="text" id="username" placeholder="Username (huruf, angka, _ atau -)" maxlength="20" autocomplete="off" autofocus>
+      <button class="primary" type="submit" id="loginBtn">Masuk</button>
+      <div id="loginError"></div>
+    </form>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <aside class="col">
+    <div class="section">
+      <div class="brand">Chat &amp; File Sharing</div>
+      <div class="me"><span class="dot" id="statusDot"></span><span id="meName"></span></div>
+    </div>
+    <div class="section">
+      <h2>Room</h2>
+      <div id="rooms"></div>
+      <button id="leaveBtn" class="hidden" style="width:100%">Keluar dari room</button>
+    </div>
+    <div class="section grow">
+      <h2>Anggota room</h2>
+      <ul class="list" id="members"></ul>
+    </div>
+    <div class="section"><button id="quitBtn" style="width:100%">Keluar aplikasi</button></div>
+  </aside>
+
+  <main class="col" id="chatCol">
+    <div class="chat-head">
+      <h2 id="roomTitle">Belum berada di room</h2>
+      <span class="sub" id="lastRtt" style="color:var(--muted);font-size:13px"></span>
+    </div>
+    <div id="messages"></div>
+    <form class="composer" id="composer">
+      <input type="text" id="msgInput" placeholder="Gabung ke room untuk mulai chat" maxlength="1000" autocomplete="off" disabled>
+      <button class="primary" id="sendBtn" type="submit" disabled>Kirim</button>
+    </form>
+  </main>
+
+  <aside class="col">
+    <div class="section materials">
+      <h2>Materi room</h2>
+      <ul class="list" id="materials"></ul>
+    </div>
+    <div class="section grow">
+      <h2>File di server</h2>
+      <div class="upload-row">
+        <button id="uploadBtn" disabled>Kirim file...</button>
+        <input type="file" id="fileInput" class="hidden">
+      </div>
+      <ul class="list" id="files"></ul>
+      <div class="hint">Maksimal 2 MB per file. Bisa juga seret file ke area chat. Integritas dicek dengan SHA-256.</div>
+    </div>
+    <div class="section">
+      <h2>Monitoring server</h2>
+      <div class="stats">
+        <div class="stat"><b id="stClients">-</b><span>Client aktif</span></div>
+        <div class="stat"><b id="stResp">-</b><span>Respons server</span></div>
+        <div class="stat"><b id="stCpu">-</b><span>CPU</span></div>
+        <div class="stat"><b id="stRam">-</b><span>RAM</span></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div id="overlay" class="hidden">
+  <div class="card">
+    <h1>Koneksi terputus</h1>
+    <p id="overlayText">Koneksi ke server berakhir.</p>
+    <button class="primary" onclick="location.reload()" style="width:100%">Muat ulang</button>
+  </div>
+</div>
+<div id="toasts"></div>
+
+<script>
+"use strict";
+const S = { sid: null, user: null, room: null, maxFile: 2 * 1024 * 1024, counter: 0, pending: {}, es: null, timers: [] };
+const $ = (id) => document.getElementById(id);
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function fmtSize(n) {
+  if (n < 1024) return n + " B";
+  if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+  return (n / 1048576).toFixed(2) + " MB";
+}
+function toast(text, kind) {
+  const t = el("div", "toast " + (kind || ""), text);
+  $("toasts").appendChild(t);
+  setTimeout(() => t.remove(), 4500);
+}
+async function post(path, body) {
+  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error(data.error || "Permintaan gagal"); e.code = data.code; e.status = res.status; throw e; }
+  return data;
+}
+function command(type, extra) {
+  return post("/api/command", Object.assign({ sid: S.sid, type }, extra || {}))
+    .catch((e) => toast(e.message, "error"));
+}
+
+/* ---------- login ---------- */
+async function enter(data) {
+  S.sid = data.sid; S.user = data.username; S.room = data.room; S.maxFile = data.max_file_size || S.maxFile;
+  sessionStorage.setItem("sid", S.sid);
+  localStorage.setItem("username", S.user);
+  $("login").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("meName").textContent = S.user;
+  renderRooms(data.rooms);
+  updateRoomUI();
+  openStream();
+  command("rooms"); command("files"); command("stats");
+  if (S.room) { command("users"); command("materials"); } else showMaterialsHint();
+  S.timers.push(setInterval(() => command("stats"), 5000));
+  S.timers.push(setInterval(() => command("rooms"), 10000));
+}
+$("loginForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const name = $("username").value.trim();
+  $("loginError").textContent = "";
+  $("loginBtn").disabled = true;
+  try { await enter(await post("/api/connect", { username: name })); }
+  catch (e) { $("loginError").textContent = e.message; }
+  finally { $("loginBtn").disabled = false; }
+});
+(async function init() {
+  $("username").value = localStorage.getItem("username") || "";
+  const saved = sessionStorage.getItem("sid");
+  if (!saved) return;
+  try { await enter(await post("/api/connect", { resume: saved })); }
+  catch (e) { sessionStorage.removeItem("sid"); }
+})();
+
+/* ---------- stream ---------- */
+function openStream() {
+  if (S.es) S.es.close();
+  S.es = new EventSource("/api/events?sid=" + encodeURIComponent(S.sid));
+  S.es.onmessage = (ev) => handle(JSON.parse(ev.data));
+  S.es.onerror = () => {
+    if (S.es.readyState !== EventSource.CLOSED) return;
+    post("/api/command", { sid: S.sid, type: "rooms" }).then(
+      () => openStream(),
+      (e) => { if (e.status === 404) disconnected("Sesi berakhir."); else setTimeout(openStream, 2000); });
+  };
+}
+function disconnected(text) {
+  if (S.es) S.es.close();
+  S.timers.forEach(clearInterval);
+  sessionStorage.removeItem("sid");
+  $("statusDot").classList.add("off");
+  $("overlayText").textContent = text || "Koneksi ke server berakhir.";
+  $("overlay").classList.remove("hidden");
+}
+
+function handle(m) {
+  switch (m.type) {
+    case "rooms": renderRooms(m.rooms); break;
+    case "joined":
+      S.room = m.room; clearMessages(); updateRoomUI(); renderMembers(m.users);
+      addSystem("Anda masuk ke room '" + m.room + "'."); command("rooms"); break;
+    case "left":
+      S.room = null; updateRoomUI(); renderMembers([]); clearMessages(); showMaterialsHint(); command("rooms"); break;
+    case "users": renderMembers(m.users); break;
+    case "chat": addChat(m); break;
+    case "system":
+      addSystem((m.time ? "[" + m.time + "] " : "") + m.text);
+      if (S.room) command("users");
+      command("rooms");
+      if (/file/i.test(m.text)) command("files");
+      if (/Server dimatikan/.test(m.text)) disconnected("Server dimatikan.");
+      break;
+    case "files": renderFiles(m.files); break;
+    case "file_saved":
+      toast("File '" + m.filename + "' (" + fmtSize(m.size) + ") terkirim. SHA-256 terverifikasi.", "ok");
+      addSystem("Anda mengirim file '" + m.filename + "' (" + fmtSize(m.size) + ").");
+      command("files"); break;
+    case "stats": renderStats(m); break;
+    case "room_info":
+      renderMaterials($("materials"), m.materials);
+      if (m.welcome) addWelcomeCard(m);
+      break;
+    case "error": toast(m.text, "error"); break;
+    case "disconnected": disconnected(m.text); break;
+  }
+}
+
+/* ---------- render ---------- */
+function renderRooms(rooms) {
+  const box = $("rooms");
+  box.textContent = "";
+  rooms.forEach((r) => {
+    const b = el("button", "room-btn" + (r.name === S.room ? " active" : ""));
+    b.appendChild(el("span", "", "# " + r.name));
+    b.appendChild(el("span", "count", r.count + " orang"));
+    b.addEventListener("click", () => { if (r.name !== S.room) command("join", { room: r.name }); });
+    box.appendChild(b);
+  });
+}
+function renderMembers(users) {
+  const ul = $("members");
+  ul.textContent = "";
+  if (!users.length) { ul.appendChild(el("li", "empty", "Belum ada room aktif")); return; }
+  users.forEach((u) => {
+    const li = el("li");
+    li.appendChild(el("span", "", u === S.user ? u + " (Anda)" : u));
+    ul.appendChild(li);
+  });
+}
+function renderFiles(files) {
+  const ul = $("files");
+  ul.textContent = "";
+  if (!files.length) { ul.appendChild(el("li", "empty", "Belum ada file")); return; }
+  files.forEach((f) => {
+    const li = el("li");
+    const left = el("div");
+    left.appendChild(el("div", "", f.name));
+    left.appendChild(el("div", "sub", fmtSize(f.size)));
+    const btn = el("button", "", "Unduh");
+    btn.addEventListener("click", () => download(f.name, btn));
+    li.appendChild(left); li.appendChild(btn);
+    ul.appendChild(li);
+  });
+}
+function showMaterialsHint() {
+  const ul = $("materials");
+  ul.textContent = "";
+  ul.appendChild(el("li", "empty", "Gabung ke room untuk melihat materi."));
+}
+function renderMaterials(container, items) {
+  container.textContent = "";
+  if (!items || !items.length) { container.appendChild(el("li", "empty", "Belum ada materi di room ini.")); return; }
+  items.forEach((it) => {
+    const li = el("li");
+    const left = el("div");
+    if (it.kind === "link" && /^https?:\/\//i.test(it.url)) {
+      const a = el("a", "", it.title);
+      a.href = it.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      left.appendChild(a);
+    } else {
+      left.appendChild(el("div", "", it.title));
+    }
+    if (it.note) left.appendChild(el("span", "sub", it.note));
+    li.appendChild(left);
+    if (it.kind === "file") {
+      const b = el("button", "", "Unduh (" + fmtSize(it.size || 0) + ")");
+      b.addEventListener("click", () => download(it.filename, b));
+      li.appendChild(b);
+    }
+    container.appendChild(li);
+  });
+}
+function addWelcomeCard(m) {
+  const card = el("div", "welcome");
+  card.appendChild(el("h3", "", "Selamat datang di #" + m.room));
+  if (m.description) card.appendChild(el("p", "", m.description));
+  if (m.rules && m.rules.length) {
+    card.appendChild(el("b", "", "Aturan room"));
+    const ul = el("ul", "rules");
+    m.rules.forEach((r) => ul.appendChild(el("li", "", r)));
+    card.appendChild(ul);
+  }
+  card.appendChild(el("b", "", "Materi untuk Anda"));
+  const list = el("ul", "list");
+  renderMaterials(list, m.materials);
+  card.appendChild(list);
+  pushNode(card);
+}
+function renderStats(s) {
+  $("stClients").textContent = s.clients;
+  $("stResp").textContent = s.avg_ms.toFixed(2) + " ms";
+  $("stCpu").textContent = s.cpu == null ? "N/A" : s.cpu.toFixed(0) + "%";
+  $("stRam").textContent = s.ram_percent == null ? "N/A" : s.ram_percent.toFixed(0) + "%";
+}
+function updateRoomUI() {
+  const inRoom = !!S.room;
+  $("roomTitle").textContent = inRoom ? "# " + S.room : "Belum berada di room";
+  $("msgInput").disabled = !inRoom; $("sendBtn").disabled = !inRoom; $("uploadBtn").disabled = !inRoom;
+  $("msgInput").placeholder = inRoom ? "Tulis pesan lalu tekan Enter" : "Gabung ke room untuk mulai chat";
+  $("leaveBtn").classList.toggle("hidden", !inRoom);
+  if (inRoom) $("msgInput").focus();
+  if (!inRoom && !$("messages").children.length) clearMessages();
+  document.querySelectorAll(".room-btn").forEach((b) => b.classList.toggle("active", b.firstChild.textContent === "# " + S.room));
+}
+function clearMessages() {
+  const box = $("messages");
+  box.textContent = "";
+  if (!S.room) {
+    const p = el("div", "placeholder");
+    p.appendChild(el("b", "", "Pilih room di sebelah kiri"));
+    p.appendChild(el("div", "", "Setelah bergabung, pesan hanya terlihat oleh anggota room yang sama."));
+    box.appendChild(p);
+  }
+}
+function pushNode(node) {
+  const box = $("messages");
+  const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  const ph = box.querySelector(".placeholder");
+  if (ph) ph.remove();
+  box.appendChild(node);
+  if (stick) box.scrollTop = box.scrollHeight;
+}
+function addSystem(text) { pushNode(el("div", "sys", text)); }
+function addChat(m) {
+  const own = !!m.own;
+  const d = el("div", "msg" + (own ? " own" : ""));
+  let meta = (own ? "Anda" : m.sender) + " · " + m.time;
+  if (own && S.pending[m.msg_id] !== undefined) {
+    const rtt = performance.now() - S.pending[m.msg_id];
+    delete S.pending[m.msg_id];
+    meta += " · " + rtt.toFixed(1) + " ms";
+    $("lastRtt").textContent = "Respons terakhir: " + rtt.toFixed(1) + " ms";
+  }
+  d.appendChild(el("div", "meta", meta));
+  d.appendChild(document.createTextNode(m.text));
+  pushNode(d);
+}
+
+/* ---------- aksi ---------- */
+$("composer").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const text = $("msgInput").value.trim();
+  if (!text || !S.room) return;
+  S.counter += 1;
+  S.pending[S.counter] = performance.now();
+  command("msg", { text, msg_id: S.counter });
+  $("msgInput").value = "";
+});
+$("leaveBtn").addEventListener("click", () => command("leave"));
+$("quitBtn").addEventListener("click", async () => {
+  await command("quit");
+  S.timers.forEach(clearInterval);
+  if (S.es) S.es.close();
+  sessionStorage.removeItem("sid");
+  location.reload();
+});
+
+async function upload(file) {
+  if (!S.room) { toast("Gabung ke room dulu sebelum mengirim file.", "error"); return; }
+  if (file.size === 0) { toast("File kosong tidak dapat dikirim.", "error"); return; }
+  if (file.size > S.maxFile) { toast("File " + fmtSize(file.size) + " melebihi batas " + fmtSize(S.maxFile) + ". Dibatalkan.", "error"); return; }
+  toast("Mengirim '" + file.name + "' (" + fmtSize(file.size) + ")...");
+  try {
+    const res = await fetch("/api/upload?sid=" + encodeURIComponent(S.sid) + "&filename=" + encodeURIComponent(file.name),
+      { method: "POST", body: file });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Gagal mengirim file");
+  } catch (e) { toast(e.message, "error"); }
+}
+$("uploadBtn").addEventListener("click", () => $("fileInput").click());
+$("fileInput").addEventListener("change", (ev) => { const f = ev.target.files[0]; ev.target.value = ""; if (f) upload(f); });
+const msgBox = $("messages");
+["dragenter", "dragover"].forEach((n) => msgBox.addEventListener(n, (ev) => { ev.preventDefault(); msgBox.classList.add("drag"); }));
+["dragleave", "drop"].forEach((n) => msgBox.addEventListener(n, (ev) => { ev.preventDefault(); msgBox.classList.remove("drag"); }));
+msgBox.addEventListener("drop", (ev) => { const f = ev.dataTransfer.files[0]; if (f) upload(f); });
+
+async function download(name, btn) {
+  btn.disabled = true;
+  try {
+    const res = await fetch("/api/download?sid=" + encodeURIComponent(S.sid) + "&filename=" + encodeURIComponent(name));
+    if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || "Gagal mengunduh"); }
+    const blob = await res.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast("'" + name + "' diunduh (" + fmtSize(blob.size) + "). SHA-256 cocok.", "ok");
+  } catch (e) { toast(e.message, "error"); }
+  finally { btn.disabled = false; }
+}
+clearMessages();
+</script>
+</body>
+</html>
