@@ -75,15 +75,6 @@ Isi materi diatur di `materials.json` (tidak perlu mengubah kode):
 
 Perintah CLI (`/rooms`, `/join`, `/msg`, `/send`, `/files`, `/get`, `/users`, `/help`, `/quit`) tetap tersedia di `client/client.py`.
 
-## Tampilan & Font
-Antarmuka memakai tema hangat (krem, tinta, kuningan) dengan mode terang/gelap otomatis mengikuti sistem, dan navigasi bawah (Room / Obrolan / Info) di layar sempit.
-Font utama adalah **Alte Haas Grotesk** (https://www.dafont.com/alte-haas-grotesk.font). Unduh, lalu salin ke `web/fonts/`:
-```
-web/fonts/AlteHaasGroteskRegular.ttf
-web/fonts/AlteHaasGroteskBold.ttf
-```
-Tanpa file tersebut, tampilan otomatis memakai Helvetica Neue / Helvetica / Arial. Cek lisensi font di halaman dafont sebelum dipakai di luar tugas kuliah.
-
 ## Struktur Folder
 ```
 chat_server/
