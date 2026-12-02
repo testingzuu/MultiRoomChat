@@ -80,6 +80,19 @@ body {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   font-synthesis: none;
+  font-family: var(--font);
+  letter-spacing: 0.015em; /* Renggangkan jarak antarhuruf (coba rentang 0.01em - 0.03em) */
+  word-spacing: 0.04em;    /* Opsional: renggangkan jarak antarkata */
+  line-height: 1.6;        /* Renggangkan jarak vertikal antarbaris */
+}
+
+h1, h2, h3 {
+  letter-spacing: 0em;     /* Ganti jadi 0em atau 0.01em jika sebelumnya pakai nilai minus */
+  line-height: 1.25;
+}
+
+button, .btn, .badge, .tag {
+  letter-spacing: 0.03em;  /* Teks tombol atau label kecil lebih lega jika sedikit lebih renggang */
 }
 
 ::selection {
@@ -110,7 +123,7 @@ button {
 }
 
 .eyebrow {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
