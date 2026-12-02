@@ -1,0 +1,63 @@
+{
+  "umum": {
+    "description": "Ruang berkumpul komunitas. Perkenalkan diri, tanya apa saja, dan temukan teman belajar.",
+    "rules": [
+      "Gunakan bahasa yang sopan dan saling menghargai.",
+      "Pertanyaan teknis lebih baik ditanyakan di room belajar.",
+      "Jangan membagikan file yang bukan milik Anda atau berukuran lebih dari 2 MB."
+    ],
+    "materials": [
+      {
+        "title": "Tutorial Python (dokumentasi resmi)",
+        "url": "https://docs.python.org/3/tutorial/",
+        "note": "Dasar Python untuk pemula."
+      }
+    ]
+  },
+  "belajar": {
+    "description": "Ruang belajar Pemrograman Jaringan. Materi di bawah ini bisa langsung Anda pelajari, dan tanyakan di sini jika ada yang kurang jelas.",
+    "rules": [
+      "Tulis pertanyaan dengan jelas, sertakan potongan kode atau pesan error.",
+      "Bantu teman yang bertanya jika Anda sudah paham."
+    ],
+    "materials": [
+      {
+        "title": "Socket Programming HOWTO",
+        "url": "https://docs.python.org/3/howto/sockets.html",
+        "note": "Pengantar socket TCP di Python."
+      },
+      {
+        "title": "Modul socket (Python)",
+        "url": "https://docs.python.org/3/library/socket.html",
+        "note": "Referensi lengkap fungsi socket."
+      },
+      {
+        "title": "Modul threading (Python)",
+        "url": "https://docs.python.org/3/library/threading.html",
+        "note": "Thread, Lock, dan sinkronisasi."
+      },
+      {
+        "title": "Socket Programming in Python (Real Python)",
+        "url": "https://realpython.com/python-sockets/",
+        "note": "Tutorial client-server dari dasar."
+      },
+      {
+        "title": "Beej's Guide to Network Programming",
+        "url": "https://beej.us/guide/bgnet/",
+        "note": "Konsep jaringan dan socket secara mendalam."
+      },
+      {
+        "title": "Wireshark User's Guide",
+        "url": "https://www.wireshark.org/docs/wsug_html_chunked/",
+        "note": "Menganalisis paket jaringan."
+      }
+    ]
+  },
+  "santai": {
+    "description": "Ngobrol santai di luar topik kuliah.",
+    "rules": [
+      "Tetap sopan dan hindari konten yang tidak pantas."
+    ],
+    "materials": []
+  }
+}
