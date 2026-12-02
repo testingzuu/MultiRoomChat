@@ -3,266 +3,1208 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
 <title>Multi-Room Chat &amp; File Sharing</title>
 <style>
-/* Font: Alte Haas Grotesk (taruh file .ttf di web/fonts/, lihat README) */
+/* Font Lokal: Alte Haas Grotesk (simpan file .ttf di folder web/fonts/) */
 @font-face {
-  font-family: "Alte Haas Grotesk"; font-weight: 400; font-style: normal; font-display: swap;
+  font-family: "Alte Haas Grotesk";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
   src: local("Alte Haas Grotesk"), local("AlteHaasGrotesk"), local("AlteHaasGrotesk-Regular"),
        url("fonts/AlteHaasGroteskRegular.ttf") format("truetype"),
-       url("fonts/AlteHaasGrotesk.ttf") format("truetype");
+       url("fonts/AlteHaasGrotesk.ttf") format("truetype"),
+       url("fonts/AlteHaasGroteskRegular.otf") format("opentype");
 }
 @font-face {
-  font-family: "Alte Haas Grotesk"; font-weight: 700; font-style: normal; font-display: swap;
+  font-family: "Alte Haas Grotesk";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
   src: local("Alte Haas Grotesk Bold"), local("AlteHaasGrotesk-Bold"),
        url("fonts/AlteHaasGroteskBold.ttf") format("truetype"),
-       url("fonts/AlteHaasGrotesk-Bold.ttf") format("truetype");
+       url("fonts/AlteHaasGrotesk-Bold.ttf") format("truetype"),
+       url("fonts/AlteHaasGroteskBold.otf") format("opentype");
 }
 
 :root {
-  --paper: #f4efe6; --paper-2: #ebe4d6; --ink: #1e1a15; --ink-2: #4b443a; --muted: #81776a;
-  --line: #d8cfbe; --line-2: #bfb39b; --brass: #9b7a3c; --accent: #6e2b2a;
-  --ok: #3f6b4f; --danger: #a1352f;
-  --own-bg: #1e1a15; --own-text: #f4efe6; --other-bg: #ebe4d6;
-  --side-bg: #1a1612; --side-text: #eee6d6; --side-dim: #a09683; --side-line: rgba(238,230,214,.14);
-  --solid-bg: #1e1a15; --solid-text: #f4efe6; --solid-hover: #6e2b2a;
-  --toast-bg: #1e1a15; --toast-text: #f4efe6;
+  /* Palet Monokrom Hitam & Putih Seimbang */
+  --white: #ffffff;
+  --alabaster: #f5f5f5;
+  --tint: #ededed;
+  --obsidian: #0b0b0b;
+  --charcoal: #171717;
+  --graphite: #2b2b2b;
+
+  --ink: #0b0b0b;
+  --ink-2: #4a4a4a;
+  --muted: #7a7a7a;
+
+  --line: #e4e4e4;
+  --line-strong: #c2c2c2;
+
+  --side-bg: #0b0b0b;
+  --side-hover: #161616;
+  --side-active: #1f1f1f;
+  --side-text: #f7f7f7;
+  --side-muted: #8c8c8c;
+  --side-line: rgba(255, 255, 255, 0.12);
+
+  --own-bg: #0b0b0b;
+  --own-text: #ffffff;
+  --other-bg: #ffffff;
+  --other-text: #0b0b0b;
+
+  --ok: #1f7a45;
+  --danger: #b82924;
+
   --font: "Alte Haas Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #16130f; --paper-2: #1f1a14; --ink: #eee6d6; --ink-2: #c9bfaa; --muted: #978d79;
-    --line: #322c23; --line-2: #4b4335; --brass: #c9a566; --accent: #d9a08f;
-    --ok: #86c79b; --danger: #e8897d;
-    --own-bg: #3a2f1f; --own-text: #f6eedc; --other-bg: #1f1a14;
-    --side-bg: #0f0d0a; --side-text: #eee6d6; --side-dim: #958b77; --side-line: rgba(238,230,214,.12);
-    --solid-bg: #c9a566; --solid-text: #16130f; --solid-hover: #ddbc7e;
-    --toast-bg: #eee6d6; --toast-text: #16130f;
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font: 400 15px/1.55 var(--font);
+  background: var(--white);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-synthesis: none;
+}
+
+::selection {
+  background: var(--obsidian);
+  color: var(--white);
+}
+
+button, input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.hidden {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--obsidian);
+  outline-offset: 2px;
+}
+
+.side :focus-visible {
+  outline-color: var(--white);
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cccccc transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #cccccc;
+}
+
+.side *::-webkit-scrollbar-thumb {
+  background: #333333;
+}
+
+/* ---------- Komponen Tombol ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 18px;
+  background: var(--white);
+  color: var(--ink);
+  border: 1px solid var(--obsidian);
+  border-radius: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--obsidian);
+  color: var(--white);
+}
+
+.btn.solid {
+  background: var(--obsidian);
+  color: var(--white);
+  border-color: var(--obsidian);
+}
+
+.btn.solid:hover:not(:disabled) {
+  background: var(--graphite);
+  border-color: var(--graphite);
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.linkbtn {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--obsidian);
+  border-radius: 0;
+  padding: 2px 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  white-space: nowrap;
+  transition: opacity 0.16s ease;
+}
+
+.linkbtn:hover:not(:disabled) {
+  opacity: 0.6;
+}
+
+.linkbtn:disabled {
+  opacity: 0.35;
+  cursor: progress;
+}
+
+/* ---------- Halaman Login (50/50 Hitam & Putih) ---------- */
+#login {
+  min-height: 100%;
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+}
+
+.l-art {
+  background: var(--obsidian);
+  color: var(--white);
+  padding: clamp(32px, 5vw, 68px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 48px;
+  position: relative;
+}
+
+.l-art .eyebrow {
+  color: var(--side-muted);
+}
+
+.l-art h1 {
+  margin: 0;
+  font-weight: 700;
+  font-size: clamp(42px, 5.6vw, 80px);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}
+
+.l-art h1 span {
+  display: block;
+  font-weight: 400;
+  color: #a3a3a3;
+}
+
+.l-art p {
+  max-width: 38ch;
+  margin: 24px 0 0;
+  color: #a3a3a3;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0;
+  max-width: 440px;
+}
+
+.facts div {
+  border-top: 1px solid var(--side-line);
+  padding-top: 14px;
+}
+
+.facts dt {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--side-muted);
+}
+
+.facts dd {
+  margin: 6px 0 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--white);
+}
+
+.l-form {
+  background: var(--white);
+  display: flex;
+  align-items: center;
+  padding: clamp(32px, 6vw, 80px);
+}
+
+.l-form .inner {
+  width: min(390px, 100%);
+  margin: 0 auto;
+}
+
+.l-form h2 {
+  margin: 10px 0 10px;
+  font-size: 36px;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+
+.l-form .lead {
+  margin: 0 0 38px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+
+.field input {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid var(--obsidian);
+  border-radius: 0;
+  padding: 10px 0;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+  transition: border-color 0.16s ease;
+}
+
+.field input::placeholder {
+  color: #b8b8b8;
+}
+
+.field input:focus {
+  outline: none;
+  border-bottom-width: 2px;
+}
+
+.field .help {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+#loginForm .btn {
+  width: 100%;
+  margin-top: 30px;
+  min-height: 50px;
+  font-size: 14px;
+}
+
+#loginError {
+  min-height: 22px;
+  margin-top: 14px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--danger);
+}
+
+/* ---------- Workspace Aplikasi ---------- */
+#app {
+  height: 100%;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: 276px minmax(0, 1fr) 324px;
+}
+
+.col {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Kolom Kiri — Hitam Obsidian */
+.side {
+  background: var(--side-bg);
+  color: var(--side-text);
+  border-right: 1px solid #1f1f1f;
+}
+
+.side .brand {
+  padding: 26px 24px 22px;
+  border-bottom: 1px solid var(--side-line);
+}
+
+.brand .mark {
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--white);
+}
+
+.brand .mark span {
+  display: block;
+  font-weight: 400;
+  color: #9e9e9e;
+}
+
+.me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--side-line);
+}
+
+.me .who {
+  min-width: 0;
+}
+
+.me .who b {
+  display: block;
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--white);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.me .st {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--side-muted);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+  flex: none;
+}
+
+.dot.off {
+  background: #f87171;
+}
+
+.mono {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--white);
+  text-transform: uppercase;
+}
+
+.mono.sm {
+  width: 26px;
+  height: 26px;
+  font-size: 10.5px;
+}
+
+.side .sec {
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--side-line);
+}
+
+.side .sec.grow {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border-bottom: 0;
+}
+
+.side .eyebrow {
+  color: var(--side-muted);
+  margin: 0 0 12px;
+}
+
+#rooms {
+  margin: 0 -24px;
+}
+
+.room-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 24px;
+  background: transparent;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  color: #d4d4d4;
+  text-align: left;
+  font-size: 15px;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.room-btn:hover {
+  background: var(--side-hover);
+  color: var(--white);
+}
+
+.room-btn.active {
+  border-left-color: var(--white);
+  background: var(--side-active);
+  color: var(--white);
+  font-weight: 700;
+}
+
+.room-btn .count {
+  font-size: 11.5px;
+  color: var(--side-muted);
+  font-weight: 400;
+}
+
+.room-btn.active .count {
+  color: #d4d4d4;
+}
+
+.side .btn {
+  width: 100%;
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.35);
+  color: var(--white);
+}
+
+.side .btn:hover:not(:disabled) {
+  background: var(--white);
+  color: var(--obsidian);
+  border-color: var(--white);
+}
+
+#leaveBtn {
+  margin-top: 14px;
+}
+
+.members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.members li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: #e5e5e5;
+  min-width: 0;
+}
+
+.members li span.n {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.members .you {
+  margin-left: auto;
+  padding: 2px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--white);
+}
+
+.side .empty {
+  color: var(--side-muted);
+  font-size: 13.5px;
+}
+
+/* Kolom Tengah — Room Chat (Kontras Hitam & Putih Seimbang) */
+.chat {
+  position: relative;
+  background: var(--alabaster);
+  border-right: 1px solid var(--line);
+}
+
+.chat-head {
+  background: var(--white);
+  padding: 22px clamp(20px, 4vw, 40px) 18px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.chat-head h2 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.chat-head .sub {
+  margin: 6px 0 0;
+  color: var(--ink-2);
+  font-size: 14px;
+  max-width: 60ch;
+}
+
+#lastRtt {
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 28px max(20px, calc((100% - 760px) / 2));
+  scroll-behavior: smooth;
+}
+
+.veil {
+  position: absolute;
+  inset: 16px;
+  z-index: 5;
+  display: none;
+  place-items: center;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1.5px dashed var(--obsidian);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  pointer-events: none;
+}
+
+.veil.on {
+  display: grid;
+}
+
+.veil small {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+/* Balon Pesan: Putih Bersih untuk Lawan Bicara, Hitam pekat untuk Pesan Sendiri */
+.msg {
+  max-width: min(78%, 540px);
+  align-self: flex-start;
+  padding: 11px 16px 13px;
+  background: var(--other-bg);
+  color: var(--other-text);
+  border: 1px solid #dcdcdc;
+  border-radius: 2px 12px 12px 12px;
+  word-break: break-word;
+}
+
+.msg.own {
+  align-self: flex-end;
+  background: var(--own-bg);
+  color: var(--own-text);
+  border-color: var(--own-bg);
+  border-radius: 12px 2px 12px 12px;
+}
+
+.msg.cont {
+  margin-top: -6px;
+}
+
+.msg .meta {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+.msg .who {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.msg .when,
+.msg .rtt {
+  color: var(--muted);
+}
+
+.msg.own .when,
+.msg.own .rtt {
+  color: #a3a3a3;
+}
+
+.msg.own .meta {
+  justify-content: flex-end;
+}
+
+.msg .body {
+  white-space: pre-wrap;
+  line-height: 1.52;
+}
+
+.sys {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0 8px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.sys::before,
+.sys::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #dedede;
+}
+
+.sys span {
+  max-width: 72%;
+}
+
+.placeholder {
+  margin: auto;
+  text-align: center;
+  max-width: 380px;
+  padding: 28px;
+  background: var(--white);
+  border: 1px solid var(--line);
+}
+
+.placeholder h3 {
+  margin: 10px 0 8px;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+
+.placeholder p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 14.5px;
+}
+
+.placeholder .btn {
+  margin-top: 22px;
+  display: none;
+}
+
+/* Kartu Sambutan Room */
+.welcome {
+  align-self: stretch;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-top: 2.5px solid var(--obsidian);
+  padding: 24px 26px;
+  margin: 4px 0 18px;
+}
+
+.welcome h3 {
+  margin: 6px 0 8px;
+  font-size: 25px;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+
+.welcome p {
+  margin: 0 0 18px;
+  color: var(--ink-2);
+  max-width: 60ch;
+}
+
+.welcome .eyebrow {
+  margin: 0 0 8px;
+  color: var(--ink);
+}
+
+.rules {
+  list-style: none;
+  counter-reset: r;
+  margin: 0 0 22px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.rules li {
+  counter-increment: r;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+}
+
+.rules li::before {
+  content: "0" counter(r);
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 12px;
+  padding-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Composer Pesan */
+.composer {
+  padding: 16px max(20px, calc((100% - 760px) / 2)) 18px;
+  border-top: 1px solid var(--line);
+  background: var(--white);
+}
+
+.compose-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: var(--white);
+  padding: 4px;
+  transition: border-color 0.16s ease;
+}
+
+.compose-box:focus-within {
+  border-color: var(--obsidian);
+}
+
+.compose-box input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  padding: 10px 8px;
+  font-size: 15.5px;
+}
+
+.compose-box input:focus {
+  outline: none;
+}
+
+.compose-box input::placeholder {
+  color: var(--muted);
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  color: var(--ink-2);
+  border-radius: 2px;
+  transition: color 0.16s ease, background 0.16s ease;
+}
+
+.icon-btn:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--alabaster);
+}
+
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.compose-box .btn {
+  min-height: 40px;
+  padding: 0 20px;
+}
+
+.composer .tip {
+  margin: 8px 2px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Kolom Kanan — Panel Informasi Putih Bersih */
+.info {
+  background: var(--white);
+  overflow-y: auto;
+}
+
+.info .sec {
+  padding: 22px 26px;
+  border-bottom: 1px solid var(--line);
+}
+
+.info .sec:last-child {
+  border-bottom: 0;
+}
+
+.info h2 {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin: 0 0 16px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.info h2 .no {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 14px;
+}
+
+.list li > div {
+  min-width: 0;
+}
+
+.list .t {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.list .sub {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.list a {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 1px solid var(--obsidian);
+  transition: opacity 0.16s ease;
+}
+
+.list a:hover {
+  opacity: 0.6;
+}
+
+.empty {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+#materials {
+  max-height: 210px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.files-wrap {
+  max-height: 175px;
+  overflow-y: auto;
+  margin: 0 -6px;
+  padding: 0 6px;
+}
+
+.info .btn {
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.hint {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Grid Statistik Server */
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+
+.stat {
+  padding: 14px 14px 12px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.stat b {
+  display: block;
+  font-size: 23px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat span {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.bar {
+  display: block;
+  height: 2px;
+  background: var(--tint);
+  margin-top: 10px;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--obsidian);
+  transition: width 0.45s ease;
+}
+
+/* Toast & Dialog Putus Koneksi */
+#toasts {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  display: grid;
+  gap: 10px;
+  z-index: 40;
+  max-width: min(360px, calc(100vw - 32px));
+}
+
+.toast {
+  background: var(--obsidian);
+  color: var(--white);
+  border-left: 3px solid var(--white);
+  padding: 12px 16px;
+  font-size: 13.5px;
+  border-radius: 2px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  animation: rise 0.22s ease-out;
+}
+
+.toast.error {
+  border-left-color: #f87171;
+}
+
+.toast.ok {
+  border-left-color: #4ade80;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
   }
 }
 
-* { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
-body {
-  font: 400 15px/1.55 var(--font); background: var(--paper); color: var(--ink);
-  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; font-synthesis: none;
+#overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(4px);
 }
-::selection { background: var(--brass); color: var(--paper); }
-button, input { font: inherit; color: inherit; }
-button { cursor: pointer; }
-.hidden { display: none !important; }
-:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
-.eyebrow { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
-.num { font-variant-numeric: tabular-nums; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-* { scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
 
-/* ---------- tombol ---------- */
-.btn {
-  min-height: 42px; padding: 0 18px; background: transparent; border: 1px solid var(--ink); border-radius: 2px;
-  font-size: 13px; letter-spacing: .05em; transition: background .16s, color .16s, border-color .16s;
+#overlay .box {
+  width: min(420px, 100%);
+  background: var(--white);
+  border: 1.5px solid var(--obsidian);
+  padding: 36px;
 }
-.btn:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
-.btn.solid { background: var(--solid-bg); color: var(--solid-text); border-color: var(--solid-bg); font-weight: 700; }
-.btn.solid:hover:not(:disabled) { background: var(--solid-hover); border-color: var(--solid-hover); color: var(--paper); }
-.btn:disabled { opacity: .4; cursor: not-allowed; }
-.linkbtn {
-  background: none; border: 0; padding: 6px 0; font-size: 13px; letter-spacing: .03em; color: var(--ink);
-  border-bottom: 1px solid var(--line-2); border-radius: 0; white-space: nowrap; transition: border-color .16s, color .16s;
+
+#overlay h2 {
+  margin: 8px 0 8px;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: 700;
 }
-.linkbtn:hover:not(:disabled) { border-color: var(--brass); color: var(--accent); }
-.linkbtn:disabled { opacity: .4; cursor: progress; }
 
-/* ---------- login ---------- */
-#login { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
-.l-art {
-  background: var(--side-bg); color: var(--side-text); padding: clamp(28px, 5vw, 64px);
-  display: flex; flex-direction: column; justify-content: space-between; gap: 48px; position: relative;
+#overlay p {
+  margin: 0 0 26px;
+  color: var(--ink-2);
 }
-.l-art::after { content: ""; position: absolute; inset: 20px; border: 1px solid var(--side-line); pointer-events: none; }
-.l-art .eyebrow { color: var(--side-dim); }
-.l-art h1 { margin: 0; font-weight: 700; font-size: clamp(40px, 6vw, 84px); line-height: .98; letter-spacing: -.035em; }
-.l-art h1 span { display: block; font-weight: 400; color: var(--brass); }
-.l-art p { max-width: 38ch; margin: 22px 0 0; color: var(--side-dim); font-size: 16px; }
-.facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0 40px; margin: 0; }
-.facts div { border-top: 1px solid var(--side-line); padding-top: 12px; }
-.facts dt { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--side-dim); }
-.facts dd { margin: 4px 0 0; font-size: 22px; letter-spacing: -.01em; }
-.l-form { display: flex; align-items: center; padding: clamp(28px, 6vw, 80px); }
-.l-form .inner { width: min(380px, 100%); margin: 0 auto; }
-.l-form h2 { margin: 10px 0 8px; font-size: 34px; line-height: 1.1; letter-spacing: -.02em; font-weight: 700; }
-.l-form .lead { margin: 0 0 36px; color: var(--ink-2); }
-.field label { display: block; margin-bottom: 6px; }
-.field input {
-  width: 100%; background: transparent; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0;
-  padding: 10px 0; font-size: 20px; letter-spacing: -.01em; transition: border-color .16s;
+
+#overlay .btn {
+  width: 100%;
 }
-.field input::placeholder { color: var(--line-2); }
-.field input:focus { outline: none; border-bottom-color: var(--brass); box-shadow: 0 1px 0 var(--brass); }
-.field .help { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
-#loginForm .btn { width: 100%; margin-top: 28px; min-height: 48px; font-size: 14px; }
-#loginError { min-height: 22px; margin-top: 14px; font-size: 14px; color: var(--danger); }
 
-/* ---------- aplikasi ---------- */
-#app { height: 100%; height: 100dvh; display: grid; grid-template-columns: 268px minmax(0, 1fr) 320px; }
-.col { min-height: 0; display: flex; flex-direction: column; min-width: 0; }
-
-/* kolom kiri */
-.side { background: var(--side-bg); color: var(--side-text); }
-.side .brand { padding: 26px 24px 22px; border-bottom: 1px solid var(--side-line); }
-.brand .mark { font-weight: 700; font-size: 19px; line-height: 1.1; letter-spacing: -.02em; }
-.brand .mark span { display: block; font-weight: 400; color: var(--brass); }
-.me { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
-.me .who { min-width: 0; }
-.me .who b { display: block; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.me .st { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--side-dim); }
-.dot { width: 7px; height: 7px; border-radius: 50%; background: #6fbf8e; flex: none; }
-.dot.off { background: #e8897d; }
-.mono {
-  width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%;
-  font-size: 13px; font-weight: 700; letter-spacing: .02em; color: #f4efe6; text-transform: uppercase;
+#mobnav {
+  display: none;
 }
-.mono.sm { width: 26px; height: 26px; font-size: 11px; }
-.side .sec { padding: 22px 24px; border-bottom: 1px solid var(--side-line); }
-.side .sec.grow { flex: 1; min-height: 0; overflow-y: auto; border-bottom: 0; }
-.side .eyebrow { color: var(--side-dim); margin: 0 0 12px; font-weight: 400; }
-#rooms { margin: 0 -24px; }
-.room-btn {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: 100%; min-height: 46px;
-  padding: 10px 24px; background: transparent; border: 0; border-left: 2px solid transparent; border-radius: 0;
-  color: var(--side-text); text-align: left; font-size: 16px; transition: background .16s, border-color .16s;
-}
-.room-btn:hover { background: rgba(238,230,214,.06); }
-.room-btn.active { border-left-color: var(--brass); background: rgba(238,230,214,.09); font-weight: 700; }
-.room-btn .count { font-size: 12px; color: var(--side-dim); font-weight: 400; }
-.side .btn { width: 100%; border-color: rgba(238,230,214,.4); color: var(--side-text); }
-.side .btn:hover:not(:disabled) { background: var(--side-text); color: var(--side-bg); border-color: var(--side-text); }
-#leaveBtn { margin-top: 12px; }
-.members { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.members li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; min-width: 0; }
-.members li span.n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.members .you { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--brass); }
-.side .empty { color: var(--side-dim); font-size: 14px; }
 
-/* kolom tengah */
-.chat { position: relative; background: var(--paper); border-right: 1px solid var(--line); }
-.chat-head { padding: 22px clamp(20px, 4vw, 44px) 18px; border-bottom: 1px solid var(--line); display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
-.chat-head h2 { margin: 0; font-size: 28px; line-height: 1.1; letter-spacing: -.025em; font-weight: 700; }
-.chat-head .sub { margin: 6px 0 0; color: var(--ink-2); font-size: 14px; max-width: 60ch; }
-#lastRtt { font-size: 12px; color: var(--muted); white-space: nowrap; }
-#messages {
-  flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
-  padding: 28px max(20px, calc((100% - 760px) / 2)); scroll-behavior: smooth;
-}
-.veil {
-  position: absolute; inset: 0; z-index: 5; display: none; place-items: center; text-align: center;
-  background: color-mix(in srgb, var(--paper) 92%, transparent); border: 1px dashed var(--brass); margin: 14px;
-  font-size: 22px; letter-spacing: -.01em; pointer-events: none;
-}
-.veil.on { display: grid; }
-.veil small { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); }
-
-.msg { max-width: min(80%, 560px); align-self: flex-start; padding: 10px 15px 12px; background: var(--other-bg); border: 1px solid var(--line); border-radius: 2px 14px 14px 14px; word-break: break-word; }
-.msg.own { align-self: flex-end; background: var(--own-bg); color: var(--own-text); border-color: transparent; border-radius: 14px 2px 14px 14px; }
-.msg.cont { margin-top: -5px; border-radius: 14px; }
-.msg .meta { display: flex; align-items: baseline; gap: 10px; margin-bottom: 3px; font-size: 12px; }
-.msg .who { font-weight: 700; letter-spacing: .01em; }
-.msg .when, .msg .rtt { opacity: .65; }
-.msg.own .meta { justify-content: flex-end; }
-.msg .body { white-space: pre-wrap; }
-.sys { display: flex; align-items: center; gap: 14px; margin: 10px 0 6px; font-size: 12.5px; color: var(--muted); text-align: center; }
-.sys::before, .sys::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.sys span { max-width: 70%; }
-.placeholder { margin: auto; text-align: center; max-width: 360px; padding: 20px; }
-.placeholder h3 { margin: 10px 0 8px; font-size: 30px; line-height: 1.1; letter-spacing: -.025em; font-weight: 700; }
-.placeholder p { margin: 0; color: var(--ink-2); }
-.placeholder .btn { margin-top: 22px; display: none; }
-
-.welcome { align-self: stretch; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); padding: 22px 0 22px; margin: 4px 0 18px; }
-.welcome h3 { margin: 8px 0 8px; font-size: 26px; line-height: 1.1; letter-spacing: -.025em; font-weight: 700; }
-.welcome p { margin: 0 0 18px; color: var(--ink-2); max-width: 60ch; }
-.welcome .eyebrow { margin: 0 0 8px; }
-.rules { list-style: none; counter-reset: r; margin: 0 0 22px; padding: 0; display: grid; gap: 8px; font-size: 14px; }
-.rules li { counter-increment: r; display: grid; grid-template-columns: 28px 1fr; }
-.rules li::before { content: "0" counter(r); color: var(--brass); font-size: 12px; padding-top: 2px; }
-
-.composer { padding: 14px max(16px, calc((100% - 760px) / 2)) 18px; border-top: 1px solid var(--line); background: var(--paper); }
-.compose-box { display: flex; align-items: center; gap: 4px; border: 1px solid var(--line-2); border-radius: 2px; background: var(--paper); padding: 4px 4px 4px 4px; transition: border-color .16s; }
-.compose-box:focus-within { border-color: var(--ink); }
-.compose-box input { flex: 1; min-width: 0; background: transparent; border: 0; padding: 10px 8px; font-size: 16px; }
-.compose-box input:focus { outline: none; }
-.compose-box input::placeholder { color: var(--muted); }
-.icon-btn { width: 42px; height: 42px; display: grid; place-items: center; background: transparent; border: 0; color: var(--ink-2); border-radius: 2px; transition: color .16s, background .16s; }
-.icon-btn:hover:not(:disabled) { color: var(--ink); background: var(--paper-2); }
-.icon-btn:disabled { opacity: .35; cursor: not-allowed; }
-.compose-box .btn { min-height: 42px; border-radius: 2px; }
-.composer .tip { margin: 8px 2px 0; font-size: 12px; color: var(--muted); }
-
-/* kolom kanan */
-.info { background: var(--paper); overflow-y: auto; }
-.info .sec { padding: 20px 26px; border-bottom: 1px solid var(--line); }
-.info .sec:last-child { border-bottom: 0; }
-.info h2 { display: flex; gap: 12px; align-items: baseline; margin: 0 0 14px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 400; }
-.info h2 .no { color: var(--brass); }
-.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-.list li { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; font-size: 14.5px; }
-.list li > div { min-width: 0; }
-.list .t { overflow-wrap: anywhere; }
-.list .sub { display: block; font-size: 12.5px; color: var(--muted); margin-top: 1px; }
-.list a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line-2); transition: border-color .16s, color .16s; }
-.list a:hover { color: var(--accent); border-color: var(--brass); }
-.empty { color: var(--muted); font-size: 14px; }
-#materials { max-height: 210px; overflow-y: auto; padding-right: 4px; }
-.files-wrap { max-height: 170px; overflow-y: auto; margin: 0 -6px; padding: 0 6px; }
-.info .btn { width: 100%; margin-bottom: 16px; }
-.hint { margin: 16px 0 0; color: var(--muted); font-size: 12.5px; }
-.stats { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
-.stat { padding: 14px 14px 12px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.stat b { display: block; font-size: 24px; line-height: 1.1; letter-spacing: -.02em; font-weight: 400; font-variant-numeric: tabular-nums; }
-.stat span { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-.bar { display: block; height: 2px; background: var(--line); margin-top: 10px; }
-.bar i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .5s; }
-
-/* toast & overlay */
-#toasts { position: fixed; right: 24px; bottom: 24px; display: grid; gap: 10px; z-index: 40; max-width: min(360px, calc(100vw - 32px)); }
-.toast { background: var(--toast-bg); color: var(--toast-text); border-left: 3px solid var(--brass); padding: 12px 16px; font-size: 14px; border-radius: 2px; box-shadow: 0 10px 30px rgba(0,0,0,.22); animation: rise .25s ease-out; }
-.toast.error { border-left-color: #d9695c; }
-.toast.ok { border-left-color: #6fbf8e; }
-@keyframes rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
-#overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(6px); }
-#overlay .box { width: min(420px, 100%); background: var(--paper); border: 1px solid var(--ink); padding: 36px; }
-#overlay h2 { margin: 8px 0 8px; font-size: 30px; line-height: 1.1; letter-spacing: -.02em; }
-#overlay p { margin: 0 0 26px; color: var(--ink-2); }
-#overlay .btn { width: 100%; }
-
-#mobnav { display: none; }
-
-/* ---------- layar sempit ---------- */
+/* ---------- Responsif Tablet & Mobile ---------- */
 @media (max-width: 1060px) {
-  #app { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
-  #app .col { display: none; grid-row: 1; }
-  #app[data-view="rooms"] #sideCol, #app[data-view="chat"] #chatCol, #app[data-view="info"] #infoCol { display: flex; }
-  #mobnav { display: grid; grid-template-columns: repeat(3, 1fr); grid-row: 2; background: var(--side-bg); padding-bottom: env(safe-area-inset-bottom, 0px); }
-  #mobnav button { min-height: 54px; background: transparent; border: 0; border-top: 2px solid transparent; color: var(--side-dim); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
-  #mobnav button[aria-current="true"] { color: var(--side-text); border-top-color: var(--brass); }
-  .chat { border-right: 0; }
-  .placeholder .btn { display: inline-block; }
-  #toasts { right: 16px; left: 16px; bottom: 74px; max-width: none; }
-  .side .sec.grow { flex: none; overflow: visible; }
-  .side { overflow-y: auto; }
+  #app {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  #app .col {
+    display: none;
+    grid-row: 1;
+  }
+  #app[data-view="rooms"] #sideCol,
+  #app[data-view="chat"] #chatCol,
+  #app[data-view="info"] #infoCol {
+    display: flex;
+  }
+  #mobnav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-row: 2;
+    background: var(--obsidian);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  #mobnav button {
+    min-height: 54px;
+    background: transparent;
+    border: 0;
+    border-top: 2px solid transparent;
+    color: var(--side-muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  #mobnav button[aria-current="true"] {
+    color: var(--white);
+    border-top-color: var(--white);
+  }
+  .chat {
+    border-right: 0;
+  }
+  .placeholder .btn {
+    display: inline-flex;
+  }
+  #toasts {
+    right: 16px;
+    left: 16px;
+    bottom: 74px;
+    max-width: none;
+  }
+  .side .sec.grow {
+    flex: none;
+    overflow: visible;
+  }
+  .side {
+    overflow-y: auto;
+  }
 }
+
 @media (max-width: 760px) {
-  #login { grid-template-columns: 1fr; }
-  .l-art { gap: 28px; padding-bottom: 32px; }
-  .l-art::after { inset: 12px; }
-  .facts { gap: 0 24px; }
-  .facts dd { font-size: 18px; }
-  .l-form { padding: 36px 24px 48px; }
-  .chat-head h2 { font-size: 24px; }
-  .msg { max-width: 88%; }
+  #login {
+    grid-template-columns: 1fr;
+  }
+  .l-art {
+    gap: 28px;
+    padding-bottom: 36px;
+  }
+  .facts {
+    gap: 16px;
+  }
+  .facts dd {
+    font-size: 20px;
+  }
+  .l-form {
+    padding: 36px 24px 48px;
+  }
+  .chat-head h2 {
+    font-size: 24px;
+  }
+  .msg {
+    max-width: 88%;
+  }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
 </style>
 </head>
 <body>
@@ -272,24 +1214,24 @@ button { cursor: pointer; }
     <div class="eyebrow">Pemrograman Jaringan</div>
     <div>
       <h1>Multi-Room Chat <span>&amp; File Sharing</span></h1>
-      <p>Ruang obrolan komunitas dengan berbagi berkas yang terjaga keutuhannya.</p>
+      <p>Ruang obrolan komunitas dengan berbagi berkas yang terjaga keutuhannya melalui verifikasi SHA-256.</p>
     </div>
     <dl class="facts">
-      <div><dt>Room</dt><dd>3</dd></div>
-      <div><dt>Pengguna</dt><dd>2–5</dd></div>
-      <div><dt>Berkas</dt><dd>≤ 2 MB</dd></div>
+      <div><dt>Room</dt><dd class="num">3</dd></div>
+      <div><dt>Pengguna</dt><dd class="num">2–5</dd></div>
+      <div><dt>Berkas</dt><dd class="num">&le; 2 MB</dd></div>
     </dl>
   </section>
   <section class="l-form">
     <div class="inner">
-      <div class="eyebrow">Masuk</div>
+      <div class="eyebrow">Akses Masuk</div>
       <h2>Selamat datang.</h2>
-      <p class="lead">Pilih nama pengguna untuk bergabung. Tanpa kata sandi.</p>
+      <p class="lead">Tentukan nama pengguna untuk bergabung ke ruang diskusi. Tanpa kata sandi.</p>
       <form id="loginForm" novalidate>
         <div class="field">
           <label class="eyebrow" for="username">Nama pengguna</label>
           <input type="text" id="username" placeholder="contoh: rani_07" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus aria-describedby="uhelp loginError">
-          <p class="help" id="uhelp">1–20 karakter: huruf, angka, _ atau -</p>
+          <p class="help" id="uhelp">1–20 karakter: huruf, angka, garis bawah (_), atau tanda hubung (-)</p>
         </div>
         <button class="btn solid" type="submit" id="loginBtn">Masuk ke ruang obrolan</button>
         <div id="loginError" role="alert"></div>
@@ -304,19 +1246,24 @@ button { cursor: pointer; }
       <div class="mark">Multi-Room Chat <span>&amp; File Sharing</span></div>
       <div class="me">
         <div class="mono" id="meMono"></div>
-        <div class="who"><b id="meName"></b><div class="st"><span class="dot" id="statusDot"></span><span id="meStatus">Terhubung</span></div></div>
+        <div class="who">
+          <b id="meName"></b>
+          <div class="st"><span class="dot" id="statusDot"></span><span id="meStatus">Terhubung</span></div>
+        </div>
       </div>
     </div>
     <div class="sec">
-      <h2 class="eyebrow">Room</h2>
+      <h2 class="eyebrow">Daftar Room</h2>
       <div id="rooms"></div>
       <button id="leaveBtn" class="btn hidden">Keluar dari room</button>
     </div>
     <div class="sec grow">
-      <h2 class="eyebrow">Anggota room</h2>
+      <h2 class="eyebrow">Anggota Room</h2>
       <ul class="members" id="members"></ul>
     </div>
-    <div class="sec"><button id="quitBtn" class="btn">Keluar aplikasi</button></div>
+    <div class="sec">
+      <button id="quitBtn" class="btn">Keluar aplikasi</button>
+    </div>
   </aside>
 
   <main class="col chat" id="chatCol">
@@ -328,16 +1275,16 @@ button { cursor: pointer; }
       <span id="lastRtt"></span>
     </div>
     <div id="messages" role="log" aria-live="polite" aria-label="Percakapan"></div>
-    <div class="veil" id="veil">Lepaskan berkas untuk mengirim<small>Maksimal 2 MB</small></div>
+    <div class="veil" id="veil">Lepaskan berkas untuk mengirim<small>Maksimal ukuran 2 MB</small></div>
     <form class="composer" id="composer">
       <div class="compose-box">
         <button type="button" class="icon-btn" id="attachBtn" title="Lampirkan berkas" aria-label="Lampirkan berkas" disabled>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>
         </button>
         <input type="text" id="msgInput" placeholder="Gabung ke room untuk mulai chat" maxlength="1000" autocomplete="off" aria-label="Tulis pesan" disabled>
         <button class="btn solid" id="sendBtn" type="submit" disabled>Kirim</button>
       </div>
-      <p class="tip">Tekan Enter untuk mengirim. Berkas bisa diseret ke area percakapan.</p>
+      <p class="tip">Tekan Enter untuk mengirim. Anda juga dapat menyeret berkas langsung ke area percakapan.</p>
     </form>
   </main>
 
@@ -348,10 +1295,10 @@ button { cursor: pointer; }
     </div>
     <div class="sec">
       <h2><span class="no">02</span>Berkas di server</h2>
-      <button id="uploadBtn" class="btn" disabled>Kirim berkas…</button>
+      <button id="uploadBtn" class="btn" disabled>Unggah berkas…</button>
       <input type="file" id="fileInput" class="hidden">
       <div class="files-wrap"><ul class="list" id="files"></ul></div>
-      <p class="hint">Maksimal 2 MB per berkas. Keutuhan diperiksa dengan SHA-256.</p>
+      <p class="hint">Maksimal 2 MB per berkas. Keutuhan data diperiksa otomatis dengan SHA-256.</p>
     </div>
     <div class="sec">
       <h2><span class="no">03</span>Monitoring server</h2>
@@ -373,7 +1320,7 @@ button { cursor: pointer; }
 
 <div id="overlay" class="hidden" role="alertdialog" aria-labelledby="ovTitle">
   <div class="box">
-    <div class="eyebrow">Status</div>
+    <div class="eyebrow">Status Koneksi</div>
     <h2 id="ovTitle">Koneksi terputus</h2>
     <p id="overlayText">Koneksi ke server berakhir.</p>
     <button class="btn solid" onclick="location.reload()">Muat ulang</button>
@@ -385,7 +1332,7 @@ button { cursor: pointer; }
 "use strict";
 const S = { sid: null, user: null, room: null, maxFile: 2 * 1024 * 1024, counter: 0, pending: {}, es: null, timers: [], lastSender: null, lastMsgEl: null };
 const $ = (id) => document.getElementById(id);
-const TONES = ["#7a2e2b", "#3f5a4a", "#8a6a2f", "#37485e", "#5e4a63", "#6b5b4a", "#2f5559"];
+const TONES = ["#141414", "#262626", "#383838", "#4a4a4a", "#1f1f1f", "#303030", "#525252"];
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -405,7 +1352,8 @@ function toast(text, kind) {
 }
 function mono(name, small) {
   const m = el("div", "mono" + (small ? " sm" : ""), (name || "?").slice(0, 2));
-  let h = 0; for (const c of name || "") h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  let h = 0;
+  for (const c of name || "") h = (h * 31 + c.charCodeAt(0)) >>> 0;
   m.style.background = TONES[h % TONES.length];
   return m;
 }
@@ -418,7 +1366,12 @@ document.querySelectorAll("#mobnav button").forEach((b) => b.addEventListener("c
 async function post(path, body) {
   const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) { const e = new Error(data.error || "Permintaan gagal"); e.code = data.code; e.status = res.status; throw e; }
+  if (!res.ok) {
+    const e = new Error(data.error || "Permintaan gagal");
+    e.code = data.code;
+    e.status = res.status;
+    throw e;
+  }
   return data;
 }
 function command(type, extra) {
@@ -428,20 +1381,32 @@ function command(type, extra) {
 
 /* ---------- login ---------- */
 async function enter(data) {
-  S.sid = data.sid; S.user = data.username; S.room = data.room; S.maxFile = data.max_file_size || S.maxFile;
+  S.sid = data.sid;
+  S.user = data.username;
+  S.room = data.room;
+  S.maxFile = data.max_file_size || S.maxFile;
   sessionStorage.setItem("sid", S.sid);
   localStorage.setItem("username", S.user);
   $("login").classList.add("hidden");
   $("app").classList.remove("hidden");
   $("meName").textContent = S.user;
-  const mm = mono(S.user); $("meMono").textContent = mm.textContent; $("meMono").style.background = mm.style.background;
+  const mm = mono(S.user);
+  $("meMono").textContent = mm.textContent;
+  $("meMono").style.background = mm.style.background;
   setView(S.room ? "chat" : (window.innerWidth <= 1060 ? "rooms" : "chat"));
   renderRooms(data.rooms);
   if (!S.room) renderMembers([]);
   updateRoomUI();
   openStream();
-  command("rooms"); command("files"); command("stats");
-  if (S.room) { command("users"); command("materials"); } else showMaterialsHint();
+  command("rooms");
+  command("files");
+  command("stats");
+  if (S.room) {
+    command("users");
+    command("materials");
+  } else {
+    showMaterialsHint();
+  }
   S.timers.push(setInterval(() => command("stats"), 5000));
   S.timers.push(setInterval(() => command("rooms"), 10000));
 }
@@ -449,18 +1414,29 @@ $("loginForm").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const name = $("username").value.trim();
   $("loginError").textContent = "";
-  if (!name) { $("loginError").textContent = "Isi nama pengguna terlebih dahulu."; $("username").focus(); return; }
+  if (!name) {
+    $("loginError").textContent = "Isi nama pengguna terlebih dahulu.";
+    $("username").focus();
+    return;
+  }
   $("loginBtn").disabled = true;
-  try { await enter(await post("/api/connect", { username: name })); }
-  catch (e) { $("loginError").textContent = e.message; }
-  finally { $("loginBtn").disabled = false; }
+  try {
+    await enter(await post("/api/connect", { username: name }));
+  } catch (e) {
+    $("loginError").textContent = e.message;
+  } finally {
+    $("loginBtn").disabled = false;
+  }
 });
 (async function init() {
   $("username").value = localStorage.getItem("username") || "";
   const saved = sessionStorage.getItem("sid");
   if (!saved) return;
-  try { await enter(await post("/api/connect", { resume: saved })); }
-  catch (e) { sessionStorage.removeItem("sid"); }
+  try {
+    await enter(await post("/api/connect", { resume: saved }));
+  } catch (e) {
+    sessionStorage.removeItem("sid");
+  }
 })();
 
 /* ---------- stream ---------- */
@@ -472,7 +1448,11 @@ function openStream() {
     if (S.es.readyState !== EventSource.CLOSED) return;
     post("/api/command", { sid: S.sid, type: "rooms" }).then(
       () => openStream(),
-      (e) => { if (e.status === 404) disconnected("Sesi berakhir."); else setTimeout(openStream, 2000); });
+      (e) => {
+        if (e.status === 404) disconnected("Sesi berakhir.");
+        else setTimeout(openStream, 2000);
+      }
+    );
   };
 }
 function disconnected(text) {
@@ -487,14 +1467,32 @@ function disconnected(text) {
 
 function handle(m) {
   switch (m.type) {
-    case "rooms": renderRooms(m.rooms); break;
+    case "rooms":
+      renderRooms(m.rooms);
+      break;
     case "joined":
-      S.room = m.room; clearMessages(); updateRoomUI(); renderMembers(m.users);
-      addSystem("Anda masuk ke room “" + m.room + "”."); command("rooms"); setView("chat"); break;
+      S.room = m.room;
+      clearMessages();
+      updateRoomUI();
+      renderMembers(m.users);
+      addSystem("Anda masuk ke room “" + m.room + "”.");
+      command("rooms");
+      setView("chat");
+      break;
     case "left":
-      S.room = null; updateRoomUI(); renderMembers([]); clearMessages(); showMaterialsHint(); command("rooms"); break;
-    case "users": renderMembers(m.users); break;
-    case "chat": addChat(m); break;
+      S.room = null;
+      updateRoomUI();
+      renderMembers([]);
+      clearMessages();
+      showMaterialsHint();
+      command("rooms");
+      break;
+    case "users":
+      renderMembers(m.users);
+      break;
+    case "chat":
+      addChat(m);
+      break;
     case "system":
       addSystem((m.time ? m.time + " · " : "") + m.text);
       if (S.room) command("users");
@@ -502,19 +1500,28 @@ function handle(m) {
       if (/file/i.test(m.text)) command("files");
       if (/Server dimatikan/.test(m.text)) disconnected("Server dimatikan.");
       break;
-    case "files": renderFiles(m.files); break;
+    case "files":
+      renderFiles(m.files);
+      break;
     case "file_saved":
       toast("Berkas “" + m.filename + "” (" + fmtSize(m.size) + ") terkirim. SHA-256 terverifikasi.", "ok");
       addSystem("Anda mengirim berkas “" + m.filename + "” (" + fmtSize(m.size) + ").");
-      command("files"); break;
-    case "stats": renderStats(m); break;
+      command("files");
+      break;
+    case "stats":
+      renderStats(m);
+      break;
     case "room_info":
       renderMaterials($("materials"), m.materials);
       $("roomSub").textContent = m.description || "";
       if (m.welcome) addWelcomeCard(m);
       break;
-    case "error": toast(m.text, "error"); break;
-    case "disconnected": disconnected(m.text); break;
+    case "error":
+      toast(m.text, "error");
+      break;
+    case "disconnected":
+      disconnected(m.text);
+      break;
   }
 }
 
@@ -528,14 +1535,20 @@ function renderRooms(rooms) {
     if (r.name === S.room) b.setAttribute("aria-current", "true");
     b.appendChild(el("span", "", "# " + r.name));
     b.appendChild(el("span", "count num", r.count + " orang"));
-    b.addEventListener("click", () => { if (r.name !== S.room) command("join", { room: r.name }); else setView("chat"); });
+    b.addEventListener("click", () => {
+      if (r.name !== S.room) command("join", { room: r.name });
+      else setView("chat");
+    });
     box.appendChild(b);
   });
 }
 function renderMembers(users) {
   const ul = $("members");
   ul.textContent = "";
-  if (!users.length) { ul.appendChild(el("li", "empty", "Belum ada room aktif")); return; }
+  if (!users.length) {
+    ul.appendChild(el("li", "empty", "Belum ada room aktif"));
+    return;
+  }
   users.forEach((u) => {
     const li = el("li");
     li.appendChild(mono(u, true));
@@ -547,7 +1560,10 @@ function renderMembers(users) {
 function renderFiles(files) {
   const ul = $("files");
   ul.textContent = "";
-  if (!files.length) { ul.appendChild(el("li", "empty", "Belum ada berkas.")); return; }
+  if (!files.length) {
+    ul.appendChild(el("li", "empty", "Belum ada berkas."));
+    return;
+  }
   files.forEach((f) => {
     const li = el("li");
     const left = el("div");
@@ -555,7 +1571,8 @@ function renderFiles(files) {
     left.appendChild(el("span", "sub num", fmtSize(f.size)));
     const btn = el("button", "linkbtn", "Unduh");
     btn.addEventListener("click", () => download(f.name, btn));
-    li.appendChild(left); li.appendChild(btn);
+    li.appendChild(left);
+    li.appendChild(btn);
     ul.appendChild(li);
   });
 }
@@ -566,13 +1583,18 @@ function showMaterialsHint() {
 }
 function renderMaterials(container, items) {
   container.textContent = "";
-  if (!items || !items.length) { container.appendChild(el("li", "empty", "Belum ada materi di room ini.")); return; }
+  if (!items || !items.length) {
+    container.appendChild(el("li", "empty", "Belum ada materi di room ini."));
+    return;
+  }
   items.forEach((it) => {
     const li = el("li");
     const left = el("div");
     if (it.kind === "link" && /^https?:\/\//i.test(it.url)) {
       const a = el("a", "t", it.title);
-      a.href = it.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.href = it.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
       left.appendChild(a);
     } else {
       left.appendChild(el("div", "t", it.title));
@@ -589,16 +1611,16 @@ function renderMaterials(container, items) {
 }
 function addWelcomeCard(m) {
   const card = el("div", "welcome");
-  card.appendChild(el("div", "eyebrow", "Selamat datang"));
+  card.appendChild(el("div", "eyebrow", "Informasi Room"));
   card.appendChild(el("h3", "", "# " + m.room));
   if (m.description) card.appendChild(el("p", "", m.description));
   if (m.rules && m.rules.length) {
-    card.appendChild(el("div", "eyebrow", "Aturan room"));
+    card.appendChild(el("div", "eyebrow", "Tata Tertib"));
     const ul = el("ul", "rules");
     m.rules.forEach((r) => ul.appendChild(el("li", "", r)));
     card.appendChild(ul);
   }
-  card.appendChild(el("div", "eyebrow", "Materi untuk Anda"));
+  card.appendChild(el("div", "eyebrow", "Materi Tersedia"));
   const list = el("ul", "list");
   renderMaterials(list, m.materials);
   card.appendChild(list);
@@ -616,27 +1638,31 @@ function updateRoomUI() {
   const inRoom = !!S.room;
   $("roomTitle").textContent = inRoom ? "# " + S.room : "Belum berada di room";
   if (!inRoom) $("roomSub").textContent = "";
-  $("msgInput").disabled = !inRoom; $("sendBtn").disabled = !inRoom;
-  $("uploadBtn").disabled = !inRoom; $("attachBtn").disabled = !inRoom;
-  $("msgInput").placeholder = inRoom ? "Tulis pesan…" : "Gabung ke room untuk mulai chat";
+  $("msgInput").disabled = !inRoom;
+  $("sendBtn").disabled = !inRoom;
+  $("uploadBtn").disabled = !inRoom;
+  $("attachBtn").disabled = !inRoom;
+  $("msgInput").placeholder = inRoom ? "Tulis pesan untuk anggota room…" : "Gabung ke room untuk mulai chat";
   $("leaveBtn").classList.toggle("hidden", !inRoom);
   if (inRoom && window.innerWidth > 1060) $("msgInput").focus();
   if (!inRoom && !$("messages").children.length) clearMessages();
   document.querySelectorAll(".room-btn").forEach((b) => {
     const on = b.dataset.room === S.room;
     b.classList.toggle("active", on);
-    if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+    if (on) b.setAttribute("aria-current", "true");
+    else b.removeAttribute("aria-current");
   });
 }
 function clearMessages() {
   const box = $("messages");
   box.textContent = "";
-  S.lastSender = null; S.lastMsgEl = null;
+  S.lastSender = null;
+  S.lastMsgEl = null;
   if (!S.room) {
     const p = el("div", "placeholder");
-    p.appendChild(el("div", "eyebrow", "Mulai"));
+    p.appendChild(el("div", "eyebrow", "Mulai Percakapan"));
     p.appendChild(el("h3", "", "Pilih sebuah room."));
-    p.appendChild(el("p", "", "Setelah bergabung, pesan hanya terlihat oleh anggota room yang sama."));
+    p.appendChild(el("p", "", "Setelah bergabung, seluruh pesan dan berkas hanya dibagikan kepada anggota di dalam room yang sama."));
     const b = el("button", "btn solid", "Lihat daftar room");
     b.type = "button";
     b.addEventListener("click", () => setView("rooms"));
@@ -650,7 +1676,8 @@ function pushNode(node) {
   const ph = box.querySelector(".placeholder");
   if (ph) ph.remove();
   box.appendChild(node);
-  S.lastSender = null; S.lastMsgEl = null;
+  S.lastSender = null;
+  S.lastMsgEl = null;
   if (stick) box.scrollTop = box.scrollHeight;
 }
 function addSystem(text) {
@@ -667,7 +1694,7 @@ function addChat(m) {
   if (own && S.pending[m.msg_id] !== undefined) {
     rtt = performance.now() - S.pending[m.msg_id];
     delete S.pending[m.msg_id];
-    $("lastRtt").textContent = "Respons terakhir " + rtt.toFixed(1) + " ms";
+    $("lastRtt").textContent = "Latensi " + rtt.toFixed(1) + " ms";
   }
   if (!cont) {
     const meta = el("div", "meta");
@@ -678,7 +1705,10 @@ function addChat(m) {
   }
   d.appendChild(el("div", "body", m.text));
   pushNode(d);
-  if (!own) { S.lastSender = m.sender; S.lastMsgEl = d; }
+  if (!own) {
+    S.lastSender = m.sender;
+    S.lastMsgEl = d;
+  }
 }
 
 /* ---------- aksi ---------- */
@@ -703,44 +1733,79 @@ $("quitBtn").addEventListener("click", async () => {
 });
 
 async function upload(file) {
-  if (!S.room) { toast("Gabung ke room dulu sebelum mengirim berkas.", "error"); return; }
-  if (file.size === 0) { toast("Berkas kosong tidak dapat dikirim.", "error"); return; }
-  if (file.size > S.maxFile) { toast("Berkas " + fmtSize(file.size) + " melebihi batas " + fmtSize(S.maxFile) + ". Dibatalkan.", "error"); return; }
+  if (!S.room) {
+    toast("Gabung ke room dulu sebelum mengirim berkas.", "error");
+    return;
+  }
+  if (file.size === 0) {
+    toast("Berkas kosong tidak dapat dikirim.", "error");
+    return;
+  }
+  if (file.size > S.maxFile) {
+    toast("Berkas " + fmtSize(file.size) + " melebihi batas " + fmtSize(S.maxFile) + ". Dibatalkan.", "error");
+    return;
+  }
   toast("Mengirim “" + file.name + "” (" + fmtSize(file.size) + ")…");
   try {
-    const res = await fetch("/api/upload?sid=" + encodeURIComponent(S.sid) + "&filename=" + encodeURIComponent(file.name),
-      { method: "POST", body: file });
+    const res = await fetch("/api/upload?sid=" + encodeURIComponent(S.sid) + "&filename=" + encodeURIComponent(file.name), {
+      method: "POST",
+      body: file
+    });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || "Gagal mengirim berkas");
-  } catch (e) { toast(e.message, "error"); }
+  } catch (e) {
+    toast(e.message, "error");
+  }
 }
 $("uploadBtn").addEventListener("click", () => $("fileInput").click());
 $("attachBtn").addEventListener("click", () => $("fileInput").click());
-$("fileInput").addEventListener("change", (ev) => { const f = ev.target.files[0]; ev.target.value = ""; if (f) upload(f); });
+$("fileInput").addEventListener("change", (ev) => {
+  const f = ev.target.files[0];
+  ev.target.value = "";
+  if (f) upload(f);
+});
 const chatCol = $("chatCol");
 let dragDepth = 0;
-chatCol.addEventListener("dragenter", (ev) => { ev.preventDefault(); dragDepth++; $("veil").classList.add("on"); });
+chatCol.addEventListener("dragenter", (ev) => {
+  ev.preventDefault();
+  dragDepth++;
+  $("veil").classList.add("on");
+});
 chatCol.addEventListener("dragover", (ev) => ev.preventDefault());
-chatCol.addEventListener("dragleave", () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $("veil").classList.remove("on"); });
+chatCol.addEventListener("dragleave", () => {
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (!dragDepth) $("veil").classList.remove("on");
+});
 chatCol.addEventListener("drop", (ev) => {
-  ev.preventDefault(); dragDepth = 0; $("veil").classList.remove("on");
-  const f = ev.dataTransfer.files[0]; if (f) upload(f);
+  ev.preventDefault();
+  dragDepth = 0;
+  $("veil").classList.remove("on");
+  const f = ev.dataTransfer.files[0];
+  if (f) upload(f);
 });
 
 async function download(name, btn) {
   btn.disabled = true;
   try {
     const res = await fetch("/api/download?sid=" + encodeURIComponent(S.sid) + "&filename=" + encodeURIComponent(name));
-    if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || "Gagal mengunduh"); }
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      throw new Error(d.error || "Gagal mengunduh");
+    }
     const blob = await res.blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     toast("“" + name + "” diunduh (" + fmtSize(blob.size) + "). SHA-256 cocok.", "ok");
-  } catch (e) { toast(e.message, "error"); }
-  finally { btn.disabled = false; }
+  } catch (e) {
+    toast(e.message, "error");
+  } finally {
+    btn.disabled = false;
+  }
 }
 clearMessages();
 </script>
