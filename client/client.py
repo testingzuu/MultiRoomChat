@@ -28,6 +28,14 @@ Perintah yang tersedia:
 """.strip("\n")
 
 
+def local_time(msg):
+    """Jam dari timestamp server, ditampilkan sesuai zona waktu komputer ini."""
+    ts = msg.get("ts")
+    if isinstance(ts, (int, float)):
+        return time.strftime("%H:%M:%S", time.localtime(ts))
+    return msg.get("time", "")
+
+
 class ChatClient:
     def __init__(self, host, port, username):
         self.host = host
@@ -238,7 +246,7 @@ class ChatClient:
         if kind == "chat":
             self.on_chat(msg)
         elif kind == "system":
-            self.show(f"  * [{msg.get('time', '')}] {msg.get('text', '')}")
+            self.show(f"  * [{local_time(msg)}] {msg.get('text', '')}")
         elif kind == "joined":
             self.room = msg["room"]
             self.show(f"[i] Anda berada di room '{self.room}'. Anggota: {', '.join(msg['users'])}")
@@ -271,9 +279,9 @@ class ChatClient:
         if msg.get("own"):
             started = self.pending.pop(msg.get("msg_id"), None)
             rtt = f"  ({(time.perf_counter() - started) * 1000:.1f} ms)" if started else ""
-            self.show(f"[{msg['time']}] Anda: {msg['text']}{rtt}")
+            self.show(f"[{local_time(msg)}] Anda: {msg['text']}{rtt}")
         else:
-            self.show(f"[{msg['time']}] {msg['sender']}: {msg['text']}")
+            self.show(f"[{local_time(msg)}] {msg['sender']}: {msg['text']}")
 
     def on_room_info(self, msg):
         lines = [f"=== Selamat datang di #{msg['room']} ==="]

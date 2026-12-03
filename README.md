@@ -67,6 +67,8 @@ Isi materi diatur di `materials.json` (tidak perlu mengubah kode):
 - **Room**: klik room di panel kiri untuk masuk/pindah; "Keluar dari room" untuk keluar. Jumlah orang per room tampil otomatis.
 - **Chat**: ketik pesan, tekan Enter. Waktu respons (ms) tampil di tiap pesan Anda.
 - **Sambutan & materi**: saat masuk room, kartu sambutan dan daftar materi muncul otomatis; klik link untuk membuka materi di tab baru.
+- **Jam pesan**: server mengirim timestamp (epoch), lalu browser menampilkannya sesuai zona waktu perangkat (mis. WIB), bukan zona waktu server.
+- **Riwayat chat**: riwayat tiap room tersimpan selama sesi, jadi pindah room lalu kembali tidak menghilangkan chat sebelumnya. Riwayat dihapus saat "Keluar aplikasi" (logout) atau sesi berakhir; reload halaman tetap mempertahankannya.
 - **Anggota room**: panel kiri bawah.
 - **Kirim file**: tombol "Kirim file..." atau seret file ke area chat (maks 2 MB; lebih dari itu ditolak).
 - **Unduh file**: panel kanan, tombol "Unduh". SHA-256 diperiksa di server dan gateway.

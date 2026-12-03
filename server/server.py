@@ -151,7 +151,7 @@ class ChatServer:
         with self.lock:
             sessions = list(self.connections)
         for session in sessions:
-            session.send({"type": "system", "text": "Server dimatikan.", "time": now()})
+            session.send({"type": "system", "text": "Server dimatikan.", "time": now(), "ts": time.time()})
             session.close()
         logger.info("Server dihentikan")
 
@@ -301,7 +301,7 @@ class ChatServer:
         if session.username:
             room = self.rooms.leave(session.username)
             if room:
-                self.broadcast(room, {"type": "system", "room": room, "time": now(),
+                self.broadcast(room, {"type": "system", "room": room, "time": now(), "ts": time.time(),
                                       "text": f"{session.username} terputus dari room."})
             logger.info("Client terputus: %s | aktif: %d", session.label, total)
         session.close()
@@ -328,9 +328,9 @@ class ChatServer:
             session.send({"type": "error", "text": error})
             return
         if old:
-            self.broadcast(old, {"type": "system", "room": old, "time": now(),
+            self.broadcast(old, {"type": "system", "room": old, "time": now(), "ts": time.time(),
                                  "text": f"{session.username} pindah ke room '{room}'."})
-        self.broadcast(room, {"type": "system", "room": room, "time": now(),
+        self.broadcast(room, {"type": "system", "room": room, "time": now(), "ts": time.time(),
                               "text": f"{session.username} bergabung ke room."}, exclude=session.username)
         session.send({"type": "joined", "room": room, "users": self.rooms.members(room)})
         session.send(self.room_info(room, welcome=True))
@@ -341,7 +341,7 @@ class ChatServer:
         if not room:
             session.send({"type": "error", "text": "Anda tidak sedang berada di room."})
             return
-        self.broadcast(room, {"type": "system", "room": room, "time": now(),
+        self.broadcast(room, {"type": "system", "room": room, "time": now(), "ts": time.time(),
                               "text": f"{session.username} keluar dari room."})
         session.send({"type": "left", "room": room})
         logger.info("%s keluar dari room '%s'", session.username, room)
@@ -360,7 +360,7 @@ class ChatServer:
             session.send({"type": "error",
                           "text": f"Pesan terlalu panjang (maksimal {config.MAX_MESSAGE_LENGTH} karakter)."})
             return
-        payload = {"type": "chat", "room": room, "sender": session.username, "text": text, "time": now()}
+        payload = {"type": "chat", "room": room, "sender": session.username, "text": text, "time": now(), "ts": time.time()}
         self.broadcast(room, payload, exclude=session.username)
         session.send(dict(payload, own=True, msg_id=msg.get("msg_id")))
         elapsed = (time.perf_counter() - start) * 1000
@@ -403,7 +403,7 @@ class ChatServer:
             return
         session.send({"type": "file_saved", "filename": info["name"], "size": info["size"],
                       "sha256": info["sha256"]})
-        self.broadcast(room, {"type": "system", "room": room, "time": now(),
+        self.broadcast(room, {"type": "system", "room": room, "time": now(), "ts": time.time(),
                               "text": f"{session.username} mengirim file '{info['name']}' "
                                       f"({format_size(info['size'])}). Unduh dengan /get {info['name']}"},
                        exclude=session.username)

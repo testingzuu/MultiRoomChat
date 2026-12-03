@@ -1345,8 +1345,29 @@ button {
 
 <script>
 "use strict";
-const S = { sid: null, user: null, room: null, maxFile: 2 * 1024 * 1024, counter: 0, pending: {}, es: null, timers: [], lastSender: null, lastMsgEl: null };
+const S = { sid: null, user: null, room: null, maxFile: 2 * 1024 * 1024, counter: 0, pending: {}, es: null, timers: [], lastSender: null, lastMsgEl: null, logs: {} };
 const $ = (id) => document.getElementById(id);
+const HIST_CAP = 300;
+/* Jam ditampilkan sesuai zona waktu browser (mis. WIB), dari timestamp epoch server. */
+function fmtTs(ts, fallback) {
+  if (typeof ts === "number") return new Date(ts * 1000).toLocaleTimeString("en-GB", { hour12: false });
+  return fallback || "";
+}
+/* Riwayat chat per room: disimpan di sessionStorage, dihapus saat logout / sesi berakhir. */
+function saveHistory() {
+  try { sessionStorage.setItem("hist", JSON.stringify({ sid: S.sid, logs: S.logs })); } catch (e) {}
+}
+function loadHistory() {
+  S.logs = {};
+  try {
+    const h = JSON.parse(sessionStorage.getItem("hist") || "null");
+    if (h && h.sid === S.sid && h.logs) S.logs = h.logs;
+  } catch (e) {}
+}
+function dropHistory() {
+  S.logs = {};
+  try { sessionStorage.removeItem("hist"); } catch (e) {}
+}
 const TONES = ["#141414", "#262626", "#383838", "#4a4a4a", "#1f1f1f", "#303030", "#525252"];
 
 function el(tag, cls, text) {
@@ -1400,6 +1421,7 @@ async function enter(data) {
   S.user = data.username;
   S.room = data.room;
   S.maxFile = data.max_file_size || S.maxFile;
+  loadHistory();
   sessionStorage.setItem("sid", S.sid);
   localStorage.setItem("username", S.user);
   $("login").classList.add("hidden");
@@ -1412,6 +1434,7 @@ async function enter(data) {
   renderRooms(data.rooms);
   if (!S.room) renderMembers([]);
   updateRoomUI();
+  if (S.room) showRoomLog(); else clearMessages();
   openStream();
   command("rooms");
   command("files");
@@ -1451,6 +1474,7 @@ $("loginForm").addEventListener("submit", async (ev) => {
     await enter(await post("/api/connect", { resume: saved }));
   } catch (e) {
     sessionStorage.removeItem("sid");
+    dropHistory();
   }
 })();
 
@@ -1474,6 +1498,7 @@ function disconnected(text) {
   if (S.es) S.es.close();
   S.timers.forEach(clearInterval);
   sessionStorage.removeItem("sid");
+  dropHistory();
   $("statusDot").classList.add("off");
   $("meStatus").textContent = "Terputus";
   $("overlayText").textContent = text || "Koneksi ke server berakhir.";
@@ -1487,8 +1512,8 @@ function handle(m) {
       break;
     case "joined":
       S.room = m.room;
-      clearMessages();
       updateRoomUI();
+      showRoomLog();
       renderMembers(m.users);
       addSystem("Anda masuk ke room “" + m.room + "”.");
       command("rooms");
@@ -1509,7 +1534,7 @@ function handle(m) {
       addChat(m);
       break;
     case "system":
-      addSystem((m.time ? m.time + " · " : "") + m.text);
+      addSystem((m.ts || m.time ? fmtTs(m.ts, m.time) + " · " : "") + m.text, m.room || null);
       if (S.room) command("users");
       command("rooms");
       if (/file/i.test(m.text)) command("files");
@@ -1624,7 +1649,7 @@ function renderMaterials(container, items) {
     container.appendChild(li);
   });
 }
-function addWelcomeCard(m) {
+function buildWelcomeCard(m) {
   const card = el("div", "welcome");
   card.appendChild(el("div", "eyebrow", "Informasi Room"));
   card.appendChild(el("h3", "", "# " + m.room));
@@ -1639,7 +1664,13 @@ function addWelcomeCard(m) {
   const list = el("ul", "list");
   renderMaterials(list, m.materials);
   card.appendChild(list);
-  pushNode(card);
+  return card;
+}
+function addWelcomeCard(m) {
+  /* hindari kartu sambutan dobel saat masuk lagi ke room yang sama */
+  if (S.logs[m.room]) S.logs[m.room] = S.logs[m.room].filter((r) => r.t !== "welcome");
+  if (m.room === S.room) $("messages").querySelectorAll(".welcome").forEach((n) => n.remove());
+  record(m.room, { t: "welcome", m: { room: m.room, description: m.description, rules: m.rules, materials: m.materials } });
 }
 function renderStats(s) {
   $("stClients").textContent = s.clients;
@@ -1695,27 +1726,55 @@ function pushNode(node) {
   S.lastMsgEl = null;
   if (stick) box.scrollTop = box.scrollHeight;
 }
-function addSystem(text) {
+function record(room, rec) {
+  if (!room) { renderRecord(rec); return; }
+  const log = S.logs[room] || (S.logs[room] = []);
+  log.push(rec);
+  if (log.length > HIST_CAP) log.splice(0, log.length - HIST_CAP);
+  saveHistory();
+  if (room === S.room) renderRecord(rec);
+}
+function renderRecord(rec) {
+  if (rec.t === "sys") renderSystem(rec.text);
+  else if (rec.t === "welcome") pushNode(buildWelcomeCard(rec.m));
+  else if (rec.t === "chat") renderChat(rec.m, rec.rtt);
+}
+function showRoomLog() {
+  const box = $("messages");
+  box.textContent = "";
+  S.lastSender = null;
+  S.lastMsgEl = null;
+  (S.logs[S.room] || []).forEach(renderRecord);
+  box.scrollTop = box.scrollHeight;
+}
+function addSystem(text, room) {
+  record(room === undefined ? S.room : room, { t: "sys", text });
+}
+function renderSystem(text) {
   const d = el("div", "sys");
   d.appendChild(el("span", "", text));
   pushNode(d);
 }
 function addChat(m) {
-  const own = !!m.own;
-  const box = $("messages");
-  const cont = !own && S.lastSender === m.sender && box.lastElementChild === S.lastMsgEl;
-  const d = el("div", "msg" + (own ? " own" : "") + (cont ? " cont" : ""));
   let rtt = null;
-  if (own && S.pending[m.msg_id] !== undefined) {
+  if (m.own && S.pending[m.msg_id] !== undefined) {
     rtt = performance.now() - S.pending[m.msg_id];
     delete S.pending[m.msg_id];
     $("lastRtt").textContent = "Latensi " + rtt.toFixed(1) + " ms";
   }
+  const slim = { sender: m.sender, text: m.text, own: !!m.own, ts: m.ts, time: m.time };
+  record(m.room || S.room, { t: "chat", m: slim, rtt });
+}
+function renderChat(m, rtt) {
+  const own = !!m.own;
+  const box = $("messages");
+  const cont = !own && S.lastSender === m.sender && box.lastElementChild === S.lastMsgEl;
+  const d = el("div", "msg" + (own ? " own" : "") + (cont ? " cont" : ""));
   if (!cont) {
     const meta = el("div", "meta");
     if (!own) meta.appendChild(el("span", "who", m.sender));
-    meta.appendChild(el("span", "when num", m.time));
-    if (rtt !== null) meta.appendChild(el("span", "rtt num", rtt.toFixed(1) + " ms"));
+    meta.appendChild(el("span", "when num", fmtTs(m.ts, m.time)));
+    if (rtt !== null && rtt !== undefined) meta.appendChild(el("span", "rtt num", rtt.toFixed(1) + " ms"));
     d.appendChild(meta);
   }
   d.appendChild(el("div", "body", m.text));
@@ -1744,6 +1803,7 @@ $("quitBtn").addEventListener("click", async () => {
   S.timers.forEach(clearInterval);
   if (S.es) S.es.close();
   sessionStorage.removeItem("sid");
+  dropHistory();
   location.reload();
 });
 
