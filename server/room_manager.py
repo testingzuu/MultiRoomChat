@@ -44,3 +44,36 @@ class RoomManager:
             if room:
                 self._rooms[room].discard(username)
             return room
+
+    # ---------- pengelolaan room oleh admin ----------
+    def names(self):
+        with self._lock:
+            return list(self._rooms)
+
+    def add(self, name):
+        """True jika room baru dibuat, False jika namanya sudah ada."""
+        with self._lock:
+            if name in self._rooms:
+                return False
+            self._rooms[name] = set()
+            return True
+
+    def rename(self, old, new):
+        """Ganti nama room (anggota ikut pindah, urutan daftar dipertahankan)."""
+        with self._lock:
+            if old not in self._rooms or new in self._rooms:
+                return False
+            self._rooms = {(new if k == old else k): v for k, v in self._rooms.items()}
+            for user in self._rooms[new]:
+                self._user_room[user] = new
+            return True
+
+    def delete(self, name):
+        """Hapus room. Mengembalikan daftar anggota yang ikut keluar, atau None jika tidak ada."""
+        with self._lock:
+            members = self._rooms.pop(name, None)
+            if members is None:
+                return None
+            for user in members:
+                self._user_room.pop(user, None)
+            return sorted(members)

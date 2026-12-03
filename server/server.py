@@ -1,4 +1,5 @@
 import argparse
+import hmac
 import logging
 import os
 import re
@@ -19,6 +20,8 @@ from room_manager import RoomManager
 
 logger = logging.getLogger("chat_server")
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_\-]{1,20}$")
+ROOM_RE = re.compile(r"^[a-z0-9_\-]{1,%d}$" % config.MAX_ROOM_NAME)
+ADMIN_COMMANDS = {"admin_state", "admin_add_room", "admin_edit_room", "admin_delete_room", "admin_kick"}
 
 
 def setup_logging():
@@ -43,6 +46,7 @@ class ClientSession:
         self.sock = sock
         self.addr = addr
         self.username = None
+        self.is_admin = False
         self.closed = False
         self.send_lock = threading.Lock()
 
@@ -71,11 +75,14 @@ class ChatServer:
     def __init__(self, host, port):
         self.host = host
         self.port = port
-        self.rooms = RoomManager(config.ROOMS)
+        self.materials = MaterialStore(config.MATERIALS_FILE, config.FILES_DIR)
+        # Jika materials.json terbaca, daftar room mengikuti isinya (hasil kelola admin tersimpan di sana).
+        initial_rooms = self.materials.room_names() if self.materials.persisted else config.ROOMS
+        self.rooms = RoomManager(initial_rooms)
         self.files = FileHandler(config.FILES_DIR, config.MAX_FILE_SIZE)
         self.monitor = ServerMonitor(self.active_count)
-        self.materials = MaterialStore(config.MATERIALS_FILE, config.FILES_DIR)
         self.lock = threading.Lock()
+        self.admin_lock = threading.Lock()
         self.connections = set()
         self.sessions = {}
         self.stop_event = threading.Event()
@@ -91,6 +98,11 @@ class ChatServer:
             "get_file": self.on_get_file,
             "stats": self.on_stats,
             "materials": self.on_materials,
+            "admin_state": self.on_admin_state,
+            "admin_add_room": self.on_admin_add_room,
+            "admin_edit_room": self.on_admin_edit_room,
+            "admin_delete_room": self.on_admin_delete_room,
+            "admin_kick": self.on_admin_kick,
         }
 
     def active_count(self):
@@ -136,7 +148,10 @@ class ChatServer:
         print(f" Status        : BERJALAN")
         print(f" Alamat bind   : {self.host}:{self.port}")
         print(f" IP komputer   : {local_ip} (dipakai client di jaringan lokal)")
-        print(f" Kapasitas     : {config.MAX_CLIENTS} client | Room: {', '.join(config.ROOMS)}")
+        print(f" Kapasitas     : {config.MAX_CLIENTS} client | Room: {', '.join(self.rooms.names()) or '-'}")
+        print(f" Akun admin    : {config.ADMIN_USERNAME}")
+        if config.ADMIN_PASSWORD == config.DEFAULT_ADMIN_PASSWORD:
+            print(" [!] Password admin masih default. Set environment variable CHAT_ADMIN_PASSWORD.")
         print(f" Batas file    : {format_size(config.MAX_FILE_SIZE)} | Folder: {config.FILES_DIR}")
         print(" Perintah server: help, status, clients, files, reload, quit")
         print("=" * 62)
@@ -238,14 +253,16 @@ class ChatServer:
             if msg.get("type") != "hello":
                 session.send({"type": "error", "text": "Kirim 'hello' dengan username terlebih dahulu."})
                 continue
-            error = self.register(session, str(msg.get("username", "")).strip())
+            error = self.register(session, str(msg.get("username", "")).strip(), msg.get("password"))
             if error:
-                session.send({"type": "error", "code": "username", "text": error})
+                code, text = error
+                session.send({"type": "error", "code": code, "text": text})
                 continue
             session.sock.settimeout(None)
             session.send({
                 "type": "welcome",
                 "username": session.username,
+                "admin": session.is_admin,
                 "text": "Terhubung ke server.",
                 "rooms": self.rooms.list_rooms(),
                 "max_file_size": config.MAX_FILE_SIZE,
@@ -253,19 +270,31 @@ class ChatServer:
             with self.lock:
                 names = ", ".join(s.username for s in self.sessions.values())
                 total = len(self.sessions)
-            logger.info("Client terhubung: %s | aktif (%d): %s", session.label, total, names)
+            logger.info("%s terhubung: %s | aktif (%d): %s",
+                        "ADMIN" if session.is_admin else "Client", session.label, total, names)
             return True
         logger.warning("Handshake gagal dari %s:%s", session.addr[0], session.addr[1])
         return False
 
-    def register(self, session, name):
+    def register(self, session, name, password=None):
+        """Daftarkan username. Mengembalikan None jika sukses, atau (kode, teks) jika gagal."""
         if not USERNAME_RE.match(name):
-            return "Username harus 1-20 karakter: huruf, angka, '_' atau '-'."
+            return "username", "Username harus 1-20 karakter: huruf, angka, '_' atau '-'."
+        is_admin = name.lower() == config.ADMIN_USERNAME.lower()
+        if is_admin:
+            if not isinstance(password, str) or not password:
+                return "auth", "Akun admin memerlukan password."
+            if not hmac.compare_digest(password.encode("utf-8"), config.ADMIN_PASSWORD.encode("utf-8")):
+                logger.warning("Login admin gagal dari %s:%s (password salah)", session.addr[0], session.addr[1])
+                time.sleep(1)  # memperlambat tebak-tebakan password
+                return "auth", "Password admin salah."
+            name = config.ADMIN_USERNAME  # nama baku, mencegah variasi huruf besar/kecil
         with self.lock:
             if name.lower() in self.sessions:
-                return f"Username '{name}' sudah dipakai."
+                return "username", f"Username '{name}' sudah dipakai."
             self.sessions[name.lower()] = session
             session.username = name
+            session.is_admin = is_admin
         return None
 
     def message_loop(self, session):
@@ -282,6 +311,10 @@ class ChatServer:
             handler = self.handlers.get(msg_type)
             if handler is None:
                 session.send({"type": "error", "text": f"Tipe pesan '{msg_type}' tidak dikenal."})
+                continue
+            if msg_type in ADMIN_COMMANDS and not session.is_admin:
+                logger.warning("%s mencoba perintah admin '%s' tanpa hak akses", session.label, msg_type)
+                session.send({"type": "error", "text": "Perintah ini hanya untuk admin."})
                 continue
             try:
                 handler(session, msg)
@@ -419,6 +452,137 @@ class ChatServer:
         session.send({"type": "file_data", "filename": info["name"], "size": info["size"],
                       "sha256": info["sha256"], "data": info["data"]})
         logger.info("File diunduh: '%s' (%s) oleh %s", info["name"], format_size(info["size"]), session.username)
+
+
+    # ---------- perintah admin ----------
+    @staticmethod
+    def parse_rules(value):
+        """Terima list atau teks bertingkat baris; kembalikan maksimal MAX_RULES aturan (<= 200 karakter)."""
+        if isinstance(value, str):
+            value = value.splitlines()
+        if not isinstance(value, list):
+            return []
+        rules = [str(r).strip()[:200] for r in value if isinstance(r, str) and r.strip()]
+        return rules[:config.MAX_RULES]
+
+    def push_rooms(self):
+        """Kirim daftar room terbaru ke semua pengguna biasa."""
+        with self.lock:
+            targets = [s for s in self.sessions.values() if not s.is_admin]
+        rooms = self.rooms.list_rooms()
+        for target in targets:
+            target.send({"type": "rooms", "rooms": rooms, "current": self.rooms.room_of(target.username)})
+
+    def admin_snapshot(self):
+        rooms = []
+        for entry in self.rooms.list_rooms():
+            info = self.materials.info_for(entry["name"])
+            rooms.append({"name": entry["name"], "count": entry["count"],
+                          "members": self.rooms.members(entry["name"]),
+                          "description": info["description"], "rules": info["rules"]})
+        with self.lock:
+            sessions = list(self.sessions.values())
+        users = [{"username": s.username, "room": self.rooms.room_of(s.username), "admin": s.is_admin}
+                 for s in sorted(sessions, key=lambda x: x.username.lower())]
+        return {"type": "admin_state", "rooms": rooms, "users": users,
+                "max_rooms": config.MAX_ROOMS, "max_name": config.MAX_ROOM_NAME}
+
+    def admin_done(self, session, text, save_error=None):
+        if save_error:
+            text += " (peringatan: perubahan belum tersimpan ke file, hanya berlaku sampai server restart)"
+        session.send({"type": "admin_ok", "text": text})
+        session.send(self.admin_snapshot())
+
+    def on_admin_state(self, session, msg):
+        session.send(self.admin_snapshot())
+
+    def on_admin_add_room(self, session, msg):
+        name = str(msg.get("name", "")).strip().lower()
+        if not ROOM_RE.match(name):
+            session.send({"type": "error",
+                          "text": f"Nama room 1-{config.MAX_ROOM_NAME} karakter: huruf kecil, angka, '_' atau '-'."})
+            return
+        description = str(msg.get("description", "")).strip()[:400]
+        with self.admin_lock:
+            if len(self.rooms.names()) >= config.MAX_ROOMS:
+                session.send({"type": "error", "text": f"Jumlah room maksimal {config.MAX_ROOMS}."})
+                return
+            if not self.rooms.add(name):
+                session.send({"type": "error", "text": f"Room '{name}' sudah ada."})
+                return
+            save_error = self.materials.set_room(name, description, self.parse_rules(msg.get("rules")))
+        logger.info("ADMIN %s menambah room '%s'", session.username, name)
+        self.push_rooms()
+        self.admin_done(session, f"Room '{name}' dibuat.", save_error)
+
+    def on_admin_edit_room(self, session, msg):
+        room = str(msg.get("room", "")).strip().lower()
+        new_name = str(msg.get("new_name") or room).strip().lower()
+        if not ROOM_RE.match(new_name):
+            session.send({"type": "error",
+                          "text": f"Nama room 1-{config.MAX_ROOM_NAME} karakter: huruf kecil, angka, '_' atau '-'."})
+            return
+        with self.admin_lock:
+            if not self.rooms.exists(room):
+                session.send({"type": "error", "text": f"Room '{room}' tidak ditemukan."})
+                return
+            renamed = new_name != room
+            if renamed and not self.rooms.rename(room, new_name):
+                session.send({"type": "error", "text": f"Room '{new_name}' sudah ada."})
+                return
+            if renamed:
+                self.materials.rename_room(room, new_name)
+            current = self.materials.info_for(new_name)
+            description = str(msg["description"]).strip()[:400] if "description" in msg else current["description"]
+            rules = self.parse_rules(msg["rules"]) if "rules" in msg else current["rules"]
+            save_error = self.materials.set_room(new_name, description, rules)
+        if renamed:
+            self.broadcast(new_name, {"type": "room_renamed", "old": room, "room": new_name})
+            self.broadcast(new_name, {"type": "system", "room": new_name, "time": now(), "ts": time.time(),
+                                      "text": f"Admin mengganti nama room '{room}' menjadi '{new_name}'."})
+        self.broadcast(new_name, self.room_info(new_name, welcome=False))
+        logger.info("ADMIN %s mengedit room '%s'%s", session.username, room, f" -> '{new_name}'" if renamed else "")
+        self.push_rooms()
+        self.admin_done(session, f"Room '{new_name}' diperbarui.", save_error)
+
+    def on_admin_delete_room(self, session, msg):
+        room = str(msg.get("room", "")).strip().lower()
+        with self.admin_lock:
+            members = self.rooms.delete(room)
+            if members is None:
+                session.send({"type": "error", "text": f"Room '{room}' tidak ditemukan."})
+                return
+            save_error = self.materials.delete_room(room)
+        for name in members:
+            with self.lock:
+                target = self.sessions.get(name.lower())
+            if target:
+                target.send({"type": "left", "room": room, "deleted": True,
+                             "text": f"Room '{room}' dihapus oleh admin."})
+        logger.info("ADMIN %s menghapus room '%s' (%d anggota dikeluarkan dari room)",
+                    session.username, room, len(members))
+        self.push_rooms()
+        self.admin_done(session, f"Room '{room}' dihapus.", save_error)
+
+    def on_admin_kick(self, session, msg):
+        name = str(msg.get("username", "")).strip()
+        with self.lock:
+            target = self.sessions.get(name.lower())
+        if target is None:
+            session.send({"type": "error", "text": f"User '{name}' tidak ditemukan."})
+            return
+        if target.is_admin:
+            session.send({"type": "error", "text": "Akun admin tidak bisa dikeluarkan."})
+            return
+        room = self.rooms.leave(target.username)
+        if room:
+            self.broadcast(room, {"type": "system", "room": room, "time": now(), "ts": time.time(),
+                                  "text": f"{target.username} dikeluarkan oleh admin."})
+        target.send({"type": "kicked", "text": "Anda dikeluarkan dari server oleh admin."})
+        logger.info("ADMIN %s mengeluarkan %s", session.username, target.label)
+        self.disconnect(target)
+        self.push_rooms()
+        self.admin_done(session, f"User '{target.username}' dikeluarkan.")
 
 
 def now():

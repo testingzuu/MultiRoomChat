@@ -1220,6 +1220,182 @@ button {
     scroll-behavior: auto !important;
   }
 }
+/* ---------- Field tambahan & Panel Admin ---------- */
+.field textarea {
+  width: 100%;
+  background: transparent;
+  border: 1.5px solid var(--obsidian);
+  border-radius: 0;
+  padding: 10px 12px;
+  font-size: 15px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.field textarea:focus {
+  outline: none;
+  border-width: 2px;
+  padding: 9.5px 11.5px;
+}
+#pwField {
+  margin-top: 26px;
+}
+#admin {
+  min-height: 100%;
+  background: var(--alabaster);
+}
+.ad-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 28px clamp(20px, 4vw, 48px);
+  background: var(--obsidian);
+  color: var(--white);
+}
+.ad-head .eyebrow {
+  color: var(--side-muted);
+}
+.ad-head h1 {
+  margin: 6px 0 0;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+.ad-me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ad-me .btn {
+  min-height: 38px;
+  background: transparent;
+  color: var(--white);
+  border-color: var(--white);
+}
+.ad-me .btn:hover:not(:disabled) {
+  background: var(--white);
+  color: var(--obsidian);
+}
+.ad-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 24px;
+  align-items: start;
+  padding: clamp(20px, 4vw, 48px);
+}
+.ad-card {
+  background: var(--white);
+  border: 1px solid var(--line-strong);
+}
+.ad-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.ad-card-head h2 {
+  margin: 0;
+}
+.ad-card-head .btn {
+  min-height: 36px;
+}
+.ad-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ad-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.ad-item:last-child {
+  border-bottom: 0;
+}
+.ad-main {
+  min-width: 0;
+}
+.ad-main .t {
+  font-weight: 700;
+}
+.ad-main .sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.ad-act {
+  display: flex;
+  gap: 16px;
+  flex-shrink: 0;
+}
+.ad-tag {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px solid var(--obsidian);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.linkbtn.danger {
+  color: var(--danger);
+  border-bottom-color: var(--danger);
+}
+.ad-list .empty {
+  padding: 22px;
+  list-style: none;
+}
+#roomDialog {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow: auto;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(4px);
+}
+#roomDialog .box {
+  width: min(500px, 100%);
+  background: var(--white);
+  border: 1.5px solid var(--obsidian);
+  padding: 32px;
+}
+#roomDialog h2 {
+  margin: 8px 0 24px;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+#roomDialog .field + .field {
+  margin-top: 22px;
+}
+#roomDialog .field input {
+  font-size: 17px;
+}
+#roomDialog .actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 28px;
+}
+#roomDialog .actions .btn {
+  flex: 1;
+}
+@media (max-width: 860px) {
+  .ad-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>
 </head>
 <body>
@@ -1247,6 +1423,10 @@ button {
           <label class="eyebrow" for="username">Nama pengguna</label>
           <input type="text" id="username" placeholder="contoh: rani_07" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus aria-describedby="uhelp loginError">
           <p class="help" id="uhelp">1–20 karakter: huruf, angka, garis bawah (_), atau tanda hubung (-)</p>
+        </div>
+        <div class="field hidden" id="pwField">
+          <label class="eyebrow" for="password">Password admin</label>
+          <input type="password" id="password" maxlength="100" autocomplete="current-password" spellcheck="false">
         </div>
         <button class="btn solid" type="submit" id="loginBtn">Masuk ke ruang obrolan</button>
         <div id="loginError" role="alert"></div>
@@ -1331,6 +1511,58 @@ button {
     <button data-v="chat" aria-current="true">Obrolan</button>
     <button data-v="info">Info</button>
   </nav>
+</div>
+
+<div id="admin" class="hidden">
+  <header class="ad-head">
+    <div>
+      <div class="eyebrow">Panel Admin</div>
+      <h1>Kelola ruang obrolan</h1>
+    </div>
+    <div class="ad-me">
+      <span class="dot"></span><b id="adName"></b>
+      <button id="adQuit" class="btn" type="button">Keluar</button>
+    </div>
+  </header>
+  <main class="ad-grid">
+    <section class="ad-card">
+      <div class="ad-card-head">
+        <h2 class="eyebrow">Room (<span id="adRoomCount" class="num">0</span>)</h2>
+        <button id="adAddRoom" class="btn solid" type="button">Tambah room</button>
+      </div>
+      <ul class="ad-list" id="adRooms"></ul>
+    </section>
+    <section class="ad-card">
+      <div class="ad-card-head">
+        <h2 class="eyebrow">Pengguna online (<span id="adUserCount" class="num">0</span>)</h2>
+      </div>
+      <ul class="ad-list" id="adUsers"></ul>
+    </section>
+  </main>
+</div>
+
+<div id="roomDialog" class="hidden" role="dialog" aria-modal="true" aria-labelledby="rdTitle">
+  <form class="box" id="roomForm" novalidate>
+    <div class="eyebrow">Admin</div>
+    <h2 id="rdTitle">Tambah room</h2>
+    <div class="field">
+      <label class="eyebrow" for="rdName">Nama room</label>
+      <input type="text" id="rdName" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="contoh: diskusi">
+      <p class="help">Huruf kecil, angka, _ atau -, maksimal 20 karakter.</p>
+    </div>
+    <div class="field">
+      <label class="eyebrow" for="rdDesc">Deskripsi</label>
+      <textarea id="rdDesc" rows="2" maxlength="400" placeholder="Tentang room ini"></textarea>
+    </div>
+    <div class="field">
+      <label class="eyebrow" for="rdRules">Tata tertib (satu aturan per baris)</label>
+      <textarea id="rdRules" rows="4" placeholder="Gunakan bahasa yang sopan."></textarea>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" id="rdCancel">Batal</button>
+      <button type="submit" class="btn solid">Simpan</button>
+    </div>
+  </form>
 </div>
 
 <div id="overlay" class="hidden" role="alertdialog" aria-labelledby="ovTitle">
@@ -1424,6 +1656,11 @@ async function enter(data) {
   loadHistory();
   sessionStorage.setItem("sid", S.sid);
   localStorage.setItem("username", S.user);
+  $("password").value = "";
+  if (data.admin) {
+    enterAdmin();
+    return;
+  }
   $("login").classList.add("hidden");
   $("app").classList.remove("hidden");
   $("meName").textContent = S.user;
@@ -1457,13 +1694,32 @@ $("loginForm").addEventListener("submit", async (ev) => {
     $("username").focus();
     return;
   }
+  const pwShown = !$("pwField").classList.contains("hidden");
+  if (pwShown && !$("password").value) {
+    $("loginError").textContent = "Isi password admin.";
+    $("password").focus();
+    return;
+  }
   $("loginBtn").disabled = true;
   try {
-    await enter(await post("/api/connect", { username: name }));
+    const body = { username: name };
+    if (pwShown) body.password = $("password").value;
+    await enter(await post("/api/connect", body));
   } catch (e) {
     $("loginError").textContent = e.message;
+    if (e.code === "auth") {
+      $("pwField").classList.remove("hidden");
+      $("password").value = "";
+      $("password").focus();
+    }
   } finally {
     $("loginBtn").disabled = false;
+  }
+});
+$("username").addEventListener("input", () => {
+  if (!$("pwField").classList.contains("hidden")) {
+    $("pwField").classList.add("hidden");
+    $("password").value = "";
   }
 });
 (async function init() {
@@ -1495,6 +1751,8 @@ function openStream() {
   };
 }
 function disconnected(text) {
+  if (S.ended) return;
+  S.ended = true;
   if (S.es) S.es.close();
   S.timers.forEach(clearInterval);
   sessionStorage.removeItem("sid");
@@ -1508,6 +1766,7 @@ function disconnected(text) {
 function handle(m) {
   switch (m.type) {
     case "rooms":
+      pruneLogs(m.rooms);
       renderRooms(m.rooms);
       break;
     case "joined":
@@ -1519,7 +1778,26 @@ function handle(m) {
       command("rooms");
       setView("chat");
       break;
+    case "room_renamed":
+      if (S.room === m.old) {
+        S.room = m.room;
+        if (S.logs[m.old]) {
+          S.logs[m.room] = S.logs[m.old];
+          delete S.logs[m.old];
+          S.logs[m.room].forEach((r) => { if (r.t === "welcome") r.m.room = m.room; });
+          saveHistory();
+        }
+        updateRoomUI();
+        showRoomLog();
+      }
+      command("rooms");
+      break;
     case "left":
+      if (m.deleted) {
+        delete S.logs[m.room];
+        saveHistory();
+      }
+      if (m.text) toast(m.text, "error");
       S.room = null;
       updateRoomUI();
       renderMembers([]);
@@ -1558,6 +1836,16 @@ function handle(m) {
       break;
     case "error":
       toast(m.text, "error");
+      break;
+    case "admin_state":
+      renderAdmin(m);
+      break;
+    case "admin_ok":
+      toast(m.text, "ok");
+      closeRoomDialog();
+      break;
+    case "kicked":
+      disconnected(m.text);
       break;
     case "disconnected":
       disconnected(m.text);
@@ -1797,7 +2085,7 @@ $("composer").addEventListener("submit", (ev) => {
   $("msgInput").focus();
 });
 $("leaveBtn").addEventListener("click", () => command("leave"));
-$("quitBtn").addEventListener("click", async () => {
+async function logout() {
   if (!confirm("Keluar dari aplikasi?")) return;
   await command("quit");
   S.timers.forEach(clearInterval);
@@ -1805,7 +2093,9 @@ $("quitBtn").addEventListener("click", async () => {
   sessionStorage.removeItem("sid");
   dropHistory();
   location.reload();
-});
+}
+$("quitBtn").addEventListener("click", logout);
+$("adQuit").addEventListener("click", logout);
 
 async function upload(file) {
   if (!S.room) {
@@ -1882,6 +2172,105 @@ async function download(name, btn) {
     btn.disabled = false;
   }
 }
+/* ---------- sisi admin ---------- */
+function pruneLogs(rooms) {
+  const keep = new Set(rooms.map((r) => r.name));
+  let changed = false;
+  Object.keys(S.logs).forEach((k) => {
+    if (!keep.has(k)) { delete S.logs[k]; changed = true; }
+  });
+  if (changed) saveHistory();
+}
+function enterAdmin() {
+  $("login").classList.add("hidden");
+  $("admin").classList.remove("hidden");
+  $("adName").textContent = S.user;
+  openStream();
+  command("admin_state");
+  S.timers.push(setInterval(() => command("admin_state"), 4000));
+}
+function renderAdmin(m) {
+  $("adRoomCount").textContent = m.rooms.length;
+  const rooms = $("adRooms");
+  rooms.textContent = "";
+  if (!m.rooms.length) rooms.appendChild(el("li", "empty", "Belum ada room. Klik “Tambah room”."));
+  m.rooms.forEach((r) => {
+    const li = el("li", "ad-item");
+    const left = el("div", "ad-main");
+    left.appendChild(el("div", "t", "# " + r.name));
+    left.appendChild(el("span", "sub num", r.count + " orang" + (r.members.length ? " · " + r.members.join(", ") : "")));
+    if (r.description) left.appendChild(el("span", "sub", r.description));
+    const act = el("div", "ad-act");
+    const edit = el("button", "linkbtn", "Edit");
+    edit.type = "button";
+    edit.addEventListener("click", () => openRoomDialog(r));
+    const del = el("button", "linkbtn danger", "Hapus");
+    del.type = "button";
+    del.addEventListener("click", () => {
+      if (confirm("Hapus room “" + r.name + "”? Semua anggota akan dikeluarkan dari room ini.")) command("admin_delete_room", { room: r.name });
+    });
+    act.appendChild(edit);
+    act.appendChild(del);
+    li.appendChild(left);
+    li.appendChild(act);
+    rooms.appendChild(li);
+  });
+  $("adAddRoom").disabled = m.rooms.length >= m.max_rooms;
+  $("adUserCount").textContent = m.users.length;
+  const users = $("adUsers");
+  users.textContent = "";
+  m.users.forEach((u) => {
+    const li = el("li", "ad-item");
+    const left = el("div", "ad-main");
+    const t = el("div", "t", u.username);
+    if (u.admin) t.appendChild(el("span", "ad-tag", "Admin"));
+    left.appendChild(t);
+    left.appendChild(el("span", "sub", u.admin ? "Panel admin" : (u.room ? "di # " + u.room : "belum masuk room")));
+    li.appendChild(left);
+    if (!u.admin) {
+      const kick = el("button", "linkbtn danger", "Kick");
+      kick.type = "button";
+      kick.addEventListener("click", () => {
+        if (confirm("Keluarkan “" + u.username + "” dari server?")) command("admin_kick", { username: u.username });
+      });
+      const act = el("div", "ad-act");
+      act.appendChild(kick);
+      li.appendChild(act);
+    }
+    users.appendChild(li);
+  });
+}
+const A = { editing: null };
+function openRoomDialog(room) {
+  A.editing = room ? room.name : null;
+  $("rdTitle").textContent = room ? "Edit room" : "Tambah room";
+  $("rdName").value = room ? room.name : "";
+  $("rdDesc").value = room ? room.description : "";
+  $("rdRules").value = room ? room.rules.join("\n") : "";
+  $("roomDialog").classList.remove("hidden");
+  $("rdName").focus();
+}
+function closeRoomDialog() {
+  $("roomDialog").classList.add("hidden");
+}
+$("adAddRoom").addEventListener("click", () => openRoomDialog(null));
+$("rdCancel").addEventListener("click", closeRoomDialog);
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && !$("roomDialog").classList.contains("hidden")) closeRoomDialog();
+});
+$("roomForm").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const name = $("rdName").value.trim().toLowerCase();
+  if (!name) {
+    toast("Isi nama room.", "error");
+    $("rdName").focus();
+    return;
+  }
+  const extra = { description: $("rdDesc").value, rules: $("rdRules").value };
+  if (A.editing) command("admin_edit_room", Object.assign({ room: A.editing, new_name: name }, extra));
+  else command("admin_add_room", Object.assign({ name }, extra));
+});
+
 clearMessages();
 </script>
 </body>

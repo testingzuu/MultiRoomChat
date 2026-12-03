@@ -23,6 +23,12 @@ ALLOWED_COMMANDS = {
     "rooms": [], "join": ["room"], "leave": [], "msg": ["text", "msg_id"],
     "users": [], "files": [], "stats": [], "materials": [],
 }
+# Perintah admin: tetap divalidasi ulang di chat server, di sini hanya diteruskan untuk sesi admin.
+ADMIN_COMMANDS = {
+    "admin_state": [], "admin_add_room": ["name", "description", "rules"],
+    "admin_edit_room": ["room", "new_name", "description", "rules"],
+    "admin_delete_room": ["room"], "admin_kick": ["username"],
+}
 
 TCP_HOST = config.CLIENT_DEFAULT_HOST
 TCP_PORT = config.SERVER_PORT
@@ -37,6 +43,7 @@ class WebSession:
         self.sid = sid
         self.sock = sock
         self.username = welcome["username"]
+        self.is_admin = bool(welcome.get("admin"))
         self.max_file_size = welcome.get("max_file_size", config.MAX_FILE_SIZE)
         self.rooms = welcome.get("rooms", [])
         self.room = None
@@ -70,6 +77,8 @@ class WebSession:
                     self.room = msg.get("room")
                 elif kind == "left":
                     self.room = None
+                elif kind == "room_renamed" and self.room == msg.get("old"):
+                    self.room = msg.get("room")
                 if kind == "file_data" or (kind == "error" and self.dl_waiting):
                     self.dl_queue.put(msg)
                     continue
@@ -126,17 +135,21 @@ class ConnectError(Exception):
         self.code = code
 
 
-def open_session(username):
+def open_session(username, password=None):
     try:
         sock = socket.create_connection((TCP_HOST, TCP_PORT), timeout=5)
     except OSError:
         raise ConnectError(502, f"Chat server TCP di {TCP_HOST}:{TCP_PORT} belum berjalan.")
     try:
         sock.settimeout(10)
-        send_message(sock, {"type": "hello", "username": username})
+        hello = {"type": "hello", "username": username}
+        if password:
+            hello["password"] = password
+        send_message(sock, hello)
         reply = recv_message(sock)
         if reply.get("type") != "welcome":
-            raise ConnectError(409, reply.get("text", "Login ditolak."), reply.get("code"))
+            status = 401 if reply.get("code") == "auth" else 409
+            raise ConnectError(status, reply.get("text", "Login ditolak."), reply.get("code"))
         sock.settimeout(None)
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
     except ConnectError:
@@ -340,11 +353,14 @@ class Handler(BaseHTTPRequestHandler):
             session = resumed
         else:
             try:
-                session = open_session(str(body.get("username", "")).strip())
+                password = body.get("password")
+                session = open_session(str(body.get("username", "")).strip(),
+                                       password if isinstance(password, str) else None)
             except ConnectError as exc:
                 self.reply_json(exc.status, {"error": exc.text, "code": exc.code})
                 return
-        self.reply_json(200, {"sid": session.sid, "username": session.username, "room": session.room,
+        self.reply_json(200, {"sid": session.sid, "username": session.username, "admin": session.is_admin,
+                              "room": session.room,
                               "rooms": session.rooms, "max_file_size": session.max_file_size})
 
     def api_command(self):
@@ -360,11 +376,17 @@ class Handler(BaseHTTPRequestHandler):
             session.close()
             self.reply_json(200, {"ok": True})
             return
-        if kind not in ALLOWED_COMMANDS:
+        fields = ALLOWED_COMMANDS.get(kind)
+        if fields is None and kind in ADMIN_COMMANDS:
+            if not session.is_admin:
+                self.reply_json(403, {"error": "Perintah ini hanya untuk admin."})
+                return
+            fields = ADMIN_COMMANDS[kind]
+        if fields is None:
             self.reply_json(400, {"error": "Perintah tidak dikenal."})
             return
         message = {"type": kind}
-        for key in ALLOWED_COMMANDS[kind]:
+        for key in fields:
             if key in body:
                 message[key] = body[key]
         try:

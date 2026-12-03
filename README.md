@@ -77,6 +77,22 @@ Isi materi diatur di `materials.json` (tidak perlu mengubah kode):
 
 Perintah CLI (`/rooms`, `/join`, `/msg`, `/send`, `/files`, `/get`, `/users`, `/help`, `/quit`) tetap tersedia di `client/client.py`.
 
+## Admin
+Admin login lewat halaman yang sama dengan pengguna biasa. Isi username `userpemjargacor`; kolom **Password admin** akan muncul otomatis, lalu isi password-nya. Setelah berhasil, admin masuk ke **Panel Admin** (bukan ruang obrolan):
+- **Tambah room**: nama (huruf kecil, angka, `_`, `-`, maks. 20 karakter), deskripsi, dan tata tertib (satu aturan per baris). Maksimal 20 room.
+- **Edit room**: ganti nama, deskripsi, dan aturan. Anggota yang sedang ada di room ikut berpindah ke nama baru dan melihat deskripsi terbaru. Materi (link/file) room tidak berubah.
+- **Hapus room**: seluruh anggota dikeluarkan dari room tersebut (tetap terhubung ke server) dan menerima pemberitahuan.
+- **Kick**: mengeluarkan pengguna biasa dari server. Anggota room lain diberi tahu. Pengguna yang di-kick boleh login kembali; akun admin tidak bisa di-kick.
+
+Perubahan room disimpan ke `materials.json`, jadi tetap ada setelah server restart. Daftar room saat server start mengikuti isi file itu (`ROOMS` di `config.py` hanya dipakai bila `materials.json` tidak ada atau rusak).
+
+**Password admin**: default `admin123` (`config.py`). Ganti sebelum dipakai di jaringan bersama:
+```
+set CHAT_ADMIN_PASSWORD=passwordkuat        (Windows)
+export CHAT_ADMIN_PASSWORD=passwordkuat     (Linux/macOS)
+```
+Server menampilkan peringatan di terminal jika password masih default. Username `userpemjargacor` (huruf besar/kecil apa pun) selalu memerlukan password, dan semua perintah admin diperiksa di server, bukan hanya di tampilan. Login admin hanya tersedia lewat website; client CLI tidak mendukung password admin.
+
 ## Struktur Folder
 ```
 chat_server/
@@ -87,7 +103,7 @@ chat_server/
 ├── server/              server.py, room_manager.py, file_handler.py, monitor.py, materials.py
 ├── web/                 web_gateway.py (HTTP + SSE ke TCP), index.html (antarmuka)
 ├── client/client.py     client CLI (opsional)
-├── tests/               test_app.py (TCP), test_web.py (gateway)
+├── tests/               test_app.py (TCP), test_web.py (gateway), test_admin.py (admin)
 ├── files/   logs/       file server dan log (server.log)
 └── requirements.txt
 ```
@@ -97,6 +113,7 @@ chat_server/
 ```
 python tests/test_app.py     # 36 skenario protokol TCP + materi
 python tests/test_web.py     # 27 skenario website/gateway
+python tests/test_admin.py   # 38 skenario admin (memakai salinan materials.json sementara)
 ```
 Mencakup: materi otomatis saat masuk room (link http/https saja, file hilang disembunyikan, JSON rusak aman), 5 client bersamaan dan client ke-6 ditolak, username ganda, isolasi room, framing byte-per-byte, file 500 KB/1 MB/2 MB dengan SHA-256, file >2 MB ditolak, path traversal, client putus mendadak, JSON/frame rusak, waktu respons, isi log, login/chat/upload/download lewat HTTP, dan resume sesi.
 
@@ -122,4 +139,4 @@ Mencakup: materi otomatis saat masuk room (link http/https saja, file hilang dis
 - **Keamanan lokal**: gateway default hanya menerima koneksi dari komputer sendiri (127.0.0.1); setiap sesi memakai token acak.
 
 ## Batasan
-Tanpa login/registrasi, private chat, database, atau riwayat pesan permanen. Data tidak dienkripsi (HTTP/TCP biasa), hanya untuk jaringan lokal.
+Pengguna biasa tanpa password/registrasi (hanya akun admin yang memakai password), tanpa private chat, database, atau riwayat pesan permanen. Data tidak dienkripsi (HTTP/TCP biasa), hanya untuk jaringan lokal.
